@@ -42,3 +42,38 @@ class ChargeStatus(unittest.TestCase):
         self.assertIn("near-zero", line)
         self.assertIn("input=offline", line)
         self.assertNotIn("2.22W", line)
+
+    def test_watch_rejects_invalid_duration(self):
+        for bad in ("0", "-2", "7201", "3.5", "1;echo", "0004"):
+            result = subprocess.run([SCRIPT, "--watch", bad], capture_output=True, timeout=5)
+            self.assertEqual(result.returncode, 2)
+
+    def test_watch_resume_filters_stale_cycles(self):
+        import os
+        import tempfile
+        with tempfile.TemporaryDirectory() as root:
+            tmp = Path(root)
+            def stub(name, body):
+                target = tmp / name
+                target.write_text("#!/bin/sh\n" + body + "\n")
+                target.chmod(0o700)
+            stub("date", "head -1 times; sed '1d' times >next; mv next times")
+            stub("sleep", "true")
+            stub("sysctl", """
+if [ "$2" = kern.unixnu_cpufreq ]; then echo 'busy=1 panel_off=1'; exit; fi
+head -1 cycles
+sed '1d' cycles >next
+mv next cycles
+cat details
+""")
+            (tmp / "times").write_text("100\n100\n105\n350\n355\n361\n")
+            first, details = SAMPLE.split("\n", 1)
+            (tmp / "cycles").write_text((first + "\n") * 3 + first.replace("cyc=45", "cyc=46") + "\n")
+            (tmp / "details").write_text(details)
+            result = subprocess.run([SCRIPT, "--watch", "260"], cwd=tmp, text=True,
+                                    env=dict(os.environ, PATH=root + ":/bin:/usr/bin"),
+                                    capture_output=True, check=True, timeout=5)
+            lines = result.stdout.splitlines()
+            self.assertEqual(len(lines), 2)
+            self.assertTrue(lines[0].startswith("100 panel_off=1 cycle=45 "))
+            self.assertTrue(lines[1].startswith("355 panel_off=1 cycle=46 "))

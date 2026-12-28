@@ -4,6 +4,8 @@
 # Never change input limits, thermal controls, firmware or settings.
 set -eu
 export LC_ALL=C
+# --watch runs locally on the tablet. No power assertions or scheduled wake.
+snapshot() (
 if [ "${1:-}" = --stdin ]; then
     source_data=$(cat)
 else
@@ -43,3 +45,37 @@ END {
     if (v[t,"fault"] ~ /^[0-9]+$/) printf " thermal_fault=%d",v[t,"fault"]
     print ""
 }'
+)
+
+watch_samples() {
+    start=$(date +%s)
+    last=
+    while :; do
+        now=$(date +%s)
+        if [ "$now" -ge "$((start + $1))" ] || [ "$now" -lt "$start" ]; then break; fi
+        if line=$(snapshot); then
+            cycle=${line%% *}
+            if [ "$cycle" != "$last" ]; then
+                panel=$(sysctl -n kern.unixnu_cpufreq 2>/dev/null |
+                    awk 'NR==1 {for(i=1;i<=NF;i++) if($i ~ /^panel_off=[01]$/) print $i}')
+                printf '%s %s %s\n' "$now" "${panel:-panel_off=unknown}" "$line"
+                last=$cycle
+            fi
+        else
+            printf '%s unavailable\n' "$now"
+        fi
+        sleep 5
+    done
+}
+
+case ${1:-} in
+    --watch)
+        case ${2:-} in
+            ''|0*|*[!0-9]*|?????*) echo "Expected 1 to 7200 seconds" >&2; exit 2 ;;
+        esac
+        [ "$#" -eq 2 ] && [ "$2" -le 7200 ] || exit 2
+        watch_samples "$2"
+        ;;
+    --stdin|'') [ "$#" -le 1 ] || exit 2; snapshot "$@" ;;
+    *) echo "Usage: charge-status.sh [--stdin | --watch SECONDS]" >&2; exit 2 ;;
+esac

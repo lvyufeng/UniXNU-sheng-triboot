@@ -29,3 +29,24 @@ A different power source must be measured separately. These readings
 do not establish the behavior of a dedicated charger or USB PD supply.
 See [USB-IF power rules](https://compliance.usb.org/index.asp?Format=Standard&UpdateFile=Policies)
 and the [Xiaomi device FAQ](https://www.mi.com/global/support/faq/details/KA-118747/).
+
+## Measuring a sleep interval
+
+Run the following on the tablet if a network interruption is expected.
+The optional watcher exits after the requested elapsed time, rounded up to
+a sampling interval. It creates no power assertion or scheduled wake.
+
+```sh
+./scripts/charge-status.sh --watch 1800
+```
+
+It samples every five seconds and reports a new battery-manager cycle
+only once. Each line starts with Unix time and the display state. Display
+standby alone does not imply system sleep. Confirm sleep and wake timestamps
+with `pmset -g log`. A long sample gap alone is not proof of sleep.
+
+Compare the last remaining-capacity sum before sleep and the first fresh
+one after wake. Use the same power source, adapter type and limit. The
+difference includes the sleep and wake transitions and any delay before
+the first new reading. A small difference can reflect gauge rounding.
+The current listed after wake measures the awake tablet only.
