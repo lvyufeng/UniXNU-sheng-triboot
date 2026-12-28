@@ -87,3 +87,13 @@ An 8 MiB random file uploaded and downloaded by SCP matched SHA-256 on the
 tablet and the original bytes on the host. The USB bus negotiated 480 Mb/s.
 Sleep, sustained throughput, other cables and SuperSpeed remain unverified.
 The computer port still supplied less than the awake tablet consumed.
+
+Run a live check from the repository with your SSH profile.
+
+```sh
+ssh sheng-usb 'sh -s' < scripts/usb-status.sh
+```
+
+The check requires an active NCM interface under the native controller
+and both SSH endpoints on that interface. It returns an error on a
+wireless session even if the USB cable is attached.

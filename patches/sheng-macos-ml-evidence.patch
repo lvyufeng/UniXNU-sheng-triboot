@@ -1,0 +1,26 @@
+--- a/porting.toml
++++ b/porting.toml
+@@ -438,4 +438,11 @@
+ limits = ["The late display builder needs qualified prelink candidates and ABI records. A timing request requires a measured presentation result. The 24A446 default-surface adapter still requires a hardware boot result.", "On iPadOS 27 backlight off on sleep is not verified. The range of 2, 140 and 500 nits is not measured and only sets the slider's scale."]
+ next_action = ["Record frame timing, pixel format and presentation evidence for each image used to qualify display.", "On iPadOS 27, verify that sleep turns the backlight off."]
++
++[[area.evidence]]
++kind = "device"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/fe857b6dcbdb7e68cc347891188a85eb1f39480b/MACOS.md"
++revision = "fe857b6dcbdb7e68cc347891188a85eb1f39480b"
++command = "osascript -l JavaScript -e 'ObjC.import(\"AppKit\"); var s=$.NSScreen.mainScreen; [s.safeAreaInsets.top,s.auxiliaryTopLeftArea.size.width,s.auxiliaryTopRightArea.size.width,s.frame.size.width,s.frame.size.height].join(\",\")'"
++result = "The external ml macOS 26C5035r RAM trial removed the occlusion and rounded Mac display attributes and set artwork-device-subtype to zero. NSScreen reported no top inset and no auxiliary menu areas at 1524 by 1016 points on two boots. Visual confirmation is pending."
+
+ [[area.evidence]]
+@@ -1278,4 +1285,11 @@
+
+ [[area.evidence]]
++kind = "device"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/fe857b6dcbdb7e68cc347891188a85eb1f39480b/USB.md"
++revision = "fe857b6dcbdb7e68cc347891188a85eb1f39480b"
++command = "ioreg -r -n QcomDwc3Xdci -l -w0 && ifconfig en1 && echo $SSH_CONNECTION"
++result = "The external ml macOS 26C5035r RAM trial on sheng selected ncmBringup with AppleUSBDeviceNCM. IOUSBDeviceConfigurator published both interfaces. Linux cdc_ncm enumerated at 480 Mb/s on two boots. Remote Login used link-local IPv6 over en1. An 8 MiB SCP round trip matched the original. USB sleep recovery remains untested."
++
++[[area.evidence]]
+ kind = "source"
+ reference = "https://github.com/UniXNU/QcomDwc3/commit/61dec8a73bf578217fca406339cb4948a5466fa8"

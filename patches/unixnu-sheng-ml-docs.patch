@@ -1,0 +1,28 @@
+--- a/docs/drivers/qcom-dwc3.md
++++ b/docs/drivers/qcom-dwc3.md
+@@ -34,4 +34,12 @@
+ | `native_usb_stats` | Telemetry printed in `[usb]` boot log rows (`log-sys=1`) |
+
++## Wired SSH on sheng
++
++The [external ml trial](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/fe857b6dcbdb7e68cc347891188a85eb1f39480b/USB.md) for macOS 27.3 (26C5035r) added
++AppleUSBDeviceNCM to the prelink roots and selected `ncmBringup` on the
++device provider. IOUSBDeviceConfigurator attached and the Linux host bound
++`cdc_ncm`. Both RAM boots reached the normal Remote Login service over
++link-local IPv6. The iPadOS provider still uses `standardMuxOnly`.
++
+ ## Host checks
+
+--- a/docs/zh/drivers/qcom-dwc3.md
++++ b/docs/zh/drivers/qcom-dwc3.md
+@@ -18,3 +18,10 @@
+ - **休眠唤醒恢复**: 跨平台休眠唤醒自动恢复 PHY、时钟、Retimer 与 USB 角色状态。
+
++## sheng 的有线 SSH
++
++[外部 ml 实验版](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/fe857b6dcbdb7e68cc347891188a85eb1f39480b/USB.md) 在 macOS 27.3（26C5035r）的预链接列表中加入
++AppleUSBDeviceNCM，并在设备端选择 `ncmBringup`。IOUSBDeviceConfigurator
++完成配置，Linux 主机通过 `cdc_ncm` 接入。两次临时启动均可经 IPv6
++链路本地地址访问系统的远程登录服务。iPadOS 仍使用 `standardMuxOnly`。
++
+ ## 主机检查
