@@ -1,0 +1,30 @@
+--- a/docs/drivers/arm-cpu.md
++++ b/docs/drivers/arm-cpu.md
+@@ -12,6 +12,12 @@
+
+ The catalog targets ARM GICv3 and the ARM generic timer with the selected XNU ABI.
+
++## One-shot sleep diagnostic
++
++The [external mm trial](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/527d1b8d34b589fbea23fa37db8a9d6abacdb068/MACOS.md#mm-diagnostic-image) for sheng adds an opt-in timer
++for one WFI sleep. The request expires after 90 seconds awake. This change
++has host coverage only. PSCI resume needs a separate device test.
++
+ ## Build
+
+ The selected kernel recipe builds `build/armcpu/libArmCpu.a` through `component:ArmCpu`. Enable its kernel configuration and verify the GIC/timer/PSCI resources using the platform adaptation procedure.
+--- a/docs/zh/drivers/arm-cpu.md
++++ b/docs/zh/drivers/arm-cpu.md
+@@ -12,6 +12,12 @@
+
+ 组件目录指定 ARM GICv3、ARM 通用定时器及选定的 XNU ABI。
+
++## 单次定时唤醒诊断
++
++[sheng 的外部 mm 实验版](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/527d1b8d34b589fbea23fa37db8a9d6abacdb068/MACOS.md#mm-diagnostic-image) 增加一次性计时器，
++仅用于一次 WFI 浅睡眠。清醒 90 秒未进入睡眠则请求失效。
++目前只通过主机测试，PSCI 深睡唤醒还需单独实测。
++
+ ## 构建
+
+ 选定内核配方通过 `component:ArmCpu` 构建 `build/armcpu/libArmCpu.a`。启用对应内核配置，按平台适配流程核对 GIC、定时器和 PSCI 资源。

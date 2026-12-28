@@ -1,0 +1,38 @@
+--- a/porting.toml
++++ b/porting.toml
+@@ -255,4 +255,11 @@
+
+ [[area.evidence]]
++kind = "host"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/527d1b8d34b589fbea23fa37db8a9d6abacdb068/MACOS.md#mm-diagnostic-image"
++revision = "527d1b8d34b589fbea23fa37db8a9d6abacdb068"
++command = "clang -std=c11 tests/armcpu_sleep_host.c -o sleep-test && ./sleep-test"
++result = "The external ArmCpu 13a27d44 one-shot patch passed 1065 host checks including bounds, expiry and single use. No hardware timer wake was verified."
++
++[[area.evidence]]
+ kind = "source"
+ reference = "dts/sheng.dts"
+@@ -1734,4 +1741,11 @@
+
+ [[area.evidence]]
++kind = "host"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/527d1b8d34b589fbea23fa37db8a9d6abacdb068/MACOS.md#mm-diagnostic-image"
++revision = "527d1b8d34b589fbea23fa37db8a9d6abacdb068"
++command = "python3 scripts/check-sheng-sleep-host.py"
++result = "The mm trial kept the sheng sleep integration and added an optional one-shot WFI timer. The board integration host tests passed. Deep sleep and USB recovery require separate device tests."
++
++[[area.evidence]]
+ kind = "source"
+ reference = "https://github.com/rponeawa/UniXNU-sheng/blob/4aac3f6d8eda279a9a24a135f4aa47ffcc13c10a/package/linux-log/charge.cpp"
+@@ -2288,4 +2302,11 @@
+
+ [[area.evidence]]
++kind = "host"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/527d1b8d34b589fbea23fa37db8a9d6abacdb068/MACOS.md#mm-diagnostic-image"
++revision = "527d1b8d34b589fbea23fa37db8a9d6abacdb068"
++command = "python3 scripts/check-mm.py PATH_TO_MM_PACKAGE/BootDiagExport.c"
++result = "Synthetic counters verified root-only writes, timer bounds and aggregate health output. A successful host check does not establish a Photos fix."
++
++[[area.evidence]]
+ kind = "source"
+ reference = "package/BootDiagExport.c"
