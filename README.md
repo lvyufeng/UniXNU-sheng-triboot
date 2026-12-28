@@ -70,3 +70,5 @@ BSD-2-Clause-Patent for original contributions. Upstream files and changes
 retain their original notices. See [LICENSE](LICENSE) and [selector credits](NOTICE.md).
 Thanks to [UniXNU](https://github.com/UniXNU), [mccding's sheng selector and packaging reference](https://github.com/mccding/UniXNU-xiaomipad6spro/tree/242116d15b6a59a606b51a2c4f05ef2c7b4d0ddd),
 lenzhang and ALXP-DANIEL. This is an independent experimental project.
+
+See [power measurements](CHARGING.md) for the read-only current check and its limits.

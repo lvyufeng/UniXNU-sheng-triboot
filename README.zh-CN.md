@@ -16,3 +16,5 @@ T8 组合包只完成离线模拟，尚未验证实体按键、充电开机和�
 
 在电脑执行 `./scripts/check.sh` 即可离线测试，无需连接平板。
 [英文说明](README.md) 给出了 Wi-Fi 补丁的基准提交和单独验证方法。显示实验补丁需要分别评估。
+
+[充电诊断](CHARGING.md) 记录了电脑 USB 口的实测数据。执行 `ssh TABLET_ALIAS 'sh -s' < scripts/charge-status.sh` 可对比输入功率与电池净电流。请将 TABLET_ALIAS 换成已配置的 SSH 主机别名。

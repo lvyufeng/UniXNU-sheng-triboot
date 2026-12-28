@@ -1,0 +1,31 @@
+# Measuring power on macOS
+
+Run `ssh TABLET_ALIAS 'sh -s' < scripts/charge-status.sh` with an existing
+trusted SSH configuration. The script reads driver telemetry. It does not
+change the port, battery or thermal settings. Use several distinct cycle
+numbers after the adapter settles. Do not mix data from before and after
+a cable change.
+
+- Input watts use the observed USB millivolts and milliamps. A charger
+  rating, current limit or maximum power field is not a measurement.
+- Positive battery current means net charge. Negative means net drain.
+  The script treats values within 50 mA of zero as inconclusive. Check
+  the sum of the two remaining-capacity gauges over a longer interval.
+- The adapter field is the battery manager's adapter type. The USB type
+  alone can remain 1 on a PD supply. A fault or a missing reading needs
+  investigation before using a sample.
+
+## Observations on one mj boot
+
+A standard PC data port reported adapter 1, 500 mA input limit and about
+4.95 V at 450 mA (2.2 W). With the screen on, net battery current was
+roughly -500 to -630 mA. After display sleep, while the CPU remained
+awake, readings settled around -120 to -160 mA. A temporary low-power
+mode test did not reverse the drain. The previous mode was restored.
+The driver reported no thermal fault or configured charge limit.
+
+Do not increase the input current by overriding USB port detection.
+A different power source must be measured separately. These readings
+do not establish the behavior of a dedicated charger or USB PD supply.
+See [USB-IF power rules](https://compliance.usb.org/index.asp?Format=Standard&UpdateFile=Policies)
+and the [Xiaomi device FAQ](https://www.mi.com/global/support/faq/details/KA-118747/).
