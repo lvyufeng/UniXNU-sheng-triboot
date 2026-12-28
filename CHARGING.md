@@ -50,3 +50,15 @@ one after wake. Use the same power source, adapter type and limit. The
 difference includes the sleep and wake transitions and any delay before
 the first new reading. A small difference can reflect gauge rounding.
 The current listed after wake measures the awake tablet only.
+
+### Sleep and wake on the same PC port
+
+The first 292-second idle sleep showed 67% at both transitions. A second
+304-second idle sleep showed 66% at both transitions. Both events were
+reported as AC. On the second cycle, the last snapshot at sleep entry
+(cycle 134) was 6068 mAh. The first reading available over SSH, 25 seconds
+after wake (cycle 146), was 6052 mAh. Adapter 1 and the 500 mA limit were
+unchanged. The combined interval lost 16 mAh. That is not an isolated
+measurement of sleep current. The post-wake reading was -1317 mA and
+display standby later reduced net discharge to -151 mA. For finer timing,
+start the watcher locally before sleep instead of waiting for Wi-Fi.
