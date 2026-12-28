@@ -35,6 +35,7 @@ PAYLOAD = "382f3c7ef45ea15a8130a852b274b70c49ce99b1f5213af4588651b70df3dccd"
 LCD_PAYLOAD = "085a84229576c64b6631af874db86f9056c2a763f3c090aa1d2ec57d76198033"
 PROFILE_PAYLOAD = "22a441bfa30d489277a5b202460193f599af533ba4107c035a126f1fae90f068"
 PAYLOADS = {
+    "mm": "10ec48e4954b3f2a7852ceb033ad6960bfe16db031bbd54d8257ae0aa0015f0c",
     "ml": "6518b26b25ee4c39e34e2ca831b853371cfafb58fc9ac4fd154df84215161784",
     "mk": "e726f61f70a95f5164e504d9c19ef519ca154ddabf9fc08c0c122307cb4ae855",
     "mj": "cfcef1b785bec21792871a8a0276bdd6b2bec7117a6df342fee6ee9df622c73d",
@@ -61,24 +62,24 @@ def check_panel(before, after, tag="ma"):
     product = ("device-tree", "product")
     chosen = ("device-tree", "chosen")
     require(tag in PAYLOADS, "invalid trial")
-    for key in LCD_FLAGS if tag in ("mc", "md", "me", "mf", "mg", "mh", "mi", "mj", "mk", "ml") else (FLAG,):
+    for key in LCD_FLAGS if tag in ("mc", "md", "me", "mf", "mg", "mh", "mi", "mj", "mk", "ml", "mm") else (FLAG,):
         require(
             expected[product].pop(key, None) == (1).to_bytes(4, "little"),
             "missing m9 " + key,
         )
-        if tag in ("mc", "md", "me", "mf", "mg", "mh", "mi", "mj", "mk", "ml"):
+        if tag in ("mc", "md", "me", "mf", "mg", "mh", "mi", "mj", "mk", "ml", "mm"):
             expected[product][key] = bytes(4)
-    if tag == "ml":
+    if tag in ("ml", "mm"):
         for key in LCD_FLAGS[:2]:
             del expected[product][key]
-    if tag in ("mf", "ml"):
+    if tag in ("mf", "ml", "mm"):
         key = "artwork-device-subtype"
         require(
             expected[product].get(key) == (1986).to_bytes(4, "little"),
             "unexpected artwork subtype",
         )
-        expected[product][key] = (0 if tag == "ml" else 2032).to_bytes(4, "little")
-    if tag in ("md", "mg", "mh", "mi", "mj", "mk", "ml"):
+        expected[product][key] = (0 if tag in ("ml", "mm") else 2032).to_bytes(4, "little")
+    if tag in ("md", "mg", "mh", "mi", "mj", "mk", "ml", "mm"):
         root = ("device-tree",)
         old_name = "MacBook Pro (14-inch PROLED XDR Display)"
         for node, key, old_value, new_value in (
@@ -119,13 +120,13 @@ def menu_text(text, tag, args):
     )
     mac["args"] = args + " build-tag=" + tag + " log-sys=1"
     result = text.replace("build-tag=m9", "build-tag=" + tag)
-    if tag in ("md", "me", "mf", "mg", "mh", "mi", "mj", "mk", "ml"):
+    if tag in ("md", "me", "mf", "mg", "mh", "mi", "mj", "mk", "ml", "mm"):
         require("keep-jobs" not in text, "duplicate job policy")
         mac["args"] += " keep-jobs=1"
         result = result.replace(
             f"build-tag={tag} log-sys=1", f"build-tag={tag} log-sys=1 keep-jobs=1"
         )
-    if tag in ("mj", "mk", "ml"):
+    if tag in ("mj", "mk", "ml", "mm"):
         # Use the mi kernel's real per-user state queries. Omit two optional
         # logging arguments to stay within the existing transport limit.
         before = mac["args"]
@@ -184,10 +185,13 @@ def build(core, work, baseline, release, out, tag):
                 path.write_bytes(data)
             elif path == stage / MAC:
                 require(data.count(LAYOUT_FEATURE) == 1, "missing ANSI feature")
-                if tag in ("md", "me", "mf", "mg", "mh", "mi", "mj", "mk", "ml"):
+                if tag in ("md", "me", "mf", "mg", "mh", "mi", "mj", "mk", "ml", "mm"):
                     require(b"keep-jobs" + bytes(1) in data, "missing preserve policy")
-                if tag == "ml":
+                if tag in ("ml", "mm"):
                     require(b"ncmBringup\0" in data, "missing USB profile")
+                if tag == "mm":
+                    for symbol in (b"unixnu_wake_once", b"unixnu_resume_diag", b"unixnu_bag_health"):
+                        require(symbol in data, "missing mm telemetry")
                 if tag != "ma":
                     path.write_bytes(data)
             else:

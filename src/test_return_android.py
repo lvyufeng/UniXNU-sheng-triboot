@@ -91,10 +91,10 @@ fake_event() { echo "$2" >>requests; }
 
             self.assertEqual(run(100, 1, tag="unknown"), 2)
             self.assertFalse((dest / "requests").exists())
-            self.assertEqual(run(100, 1, tag="mm"), 2)
+            self.assertEqual(run(100, 1, tag="mn"), 2)
             self.assertEqual(run(100, 1, tag="mk"), 0)
             self.assertEqual(run(160, 2, current=350, tag="ml"), 0)
-            self.assertEqual(run(220, 3), 0)
+            self.assertEqual(run(220, 3, tag="mm"), 0)
             self.assertEqual(run(280, 3), 0)
             self.assertEqual(run(340, 4), 0)
             self.assertEqual(run(400, 5), 0)

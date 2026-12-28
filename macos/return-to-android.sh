@@ -11,7 +11,7 @@ args=" $(sysctl -n kern.bootargs) "
 case "$args" in *" sheng-os=73 "*) ;; *) exit 2 ;; esac
 case "$args" in *" data-persist=2 "*) ;; *) exit 2 ;; esac
 case "$args" in *" data-reset="*|*" mac-empty="*|*" autoreset="*) exit 2 ;; esac
-case "$args" in *" build-tag=m"[9a-l]" "*) ;; *) exit 2 ;; esac
+case "$args" in *" build-tag=m"[9a-m]" "*) ;; *) exit 2 ;; esac
 boot=$(sysctl -n kern.bootsessionuuid)
 [ "${#boot}" -eq 36 ] || exit 2
 now=$(date +%s)

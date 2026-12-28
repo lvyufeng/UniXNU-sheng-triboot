@@ -22,6 +22,10 @@ BUILDS = {
         132599808,
         "17e2dc4bfc0b9e56f9353618431a7a832eefcfc503bece1107246560f3c09d7f",
     ),
+    "mm": (
+        132599808,
+        "1e634830681311a8b9bb61a2e52b468f777c695e16f4a1a7a8c3a33faf15cc1f",
+    ),
     "mi": (
         132595712,
         "d7ca81bddf36c8b56e15d9636b823cac4e4445c380ad026d62ad32d2ae5e4d46",
@@ -357,6 +361,7 @@ RATIO_BUILDS = {
     "mj",
     "mk",
     "ml",
+    "mm",
     "mi",
     "mh",
     "mg",

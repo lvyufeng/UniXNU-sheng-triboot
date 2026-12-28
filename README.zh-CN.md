@@ -20,4 +20,10 @@ T8 组合包只完成离线模拟，尚未验证实体按键、充电开机和�
 
 [充电诊断](CHARGING.md) 记录了电脑 USB 口的实测数据。执行 `ssh TABLET_ALIAS 'sh -s' < scripts/charge-status.sh` 可对比输入功率与电池净电流。请将 TABLET_ALIAS 换成已配置的 SSH 主机别名。
 
-[低电量回安卓](CHARGING.md#optional-low-battery-return-to-android) 适用于 m9 至 ml 临时启动、正常重启会进入安卓的 macOS 测试机。登录桌面后每分钟检查一次。电量不超过 15% 且连续两次仍在放电时，请求正常重启。请在首次低电量通知时保存工作。休眠期间不会主动唤醒平板。
+[低电量回安卓](CHARGING.md#optional-low-battery-return-to-android) 适用于 m9 至 mm 临时启动、正常重启会进入安卓的 macOS 测试机。登录桌面后每分钟检查一次。电量不超过 15% 且连续两次仍在放电时，请求正常重启。请在首次低电量通知时保存工作。休眠期间不会主动唤醒平板。
+
+### mm 诊断版
+
+[单次唤醒与「照片」诊断](MACOS.md#mm-diagnostic-image) 已完成主机检查，尚未实机验证。
+定时器默认关闭。单次测试使用保留计时器的浅睡眠，不能用来证明深睡恢复正常。
+诊断只读取汇总状态，不改动图库、登录密码或钥匙串。

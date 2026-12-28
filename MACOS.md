@@ -86,3 +86,49 @@ of 41 points and a 59-point gap between the menu areas. On both ml boots
 the top inset and auxiliary widths were zero at the same 1524 by 1016 points.
 Visual confirmation and rotated full-screen behavior are still pending.
 The Photos hang remains open.
+
+## mm diagnostic image
+
+This is a host-tested experiment. It has no confirmed device result. The ml
+tablet reached the GUI, but Photos waited for the system library URL and
+ScopedBookmarkAgent retried key migration every 60 seconds. The same error
+recurred after a fresh agent started. securityd reported a login validation
+failure and secd reported -25308 for class 11 on the data protection keychain.
+This resembles [sheng issue 322](https://github.com/UniXNU/UniXNU-sheng/issues/322).
+No credentials, library contents or keystore records are part of the patch.
+
+Apply `armcpu-wake-once.patch` to an isolated ArmCpu 13a27d44 checkout and
+`sheng-macos-mm-diagnostics.patch` to the ml board package. Set the ArmCpu
+local module and the device package override together, retaining the ml NCM
+and display changes. The optional sheng-macos-aks-test-stubs patch supplies
+two missing process functions to the board's host test only.
+
+- `kern.unixnu_bag_health` is read-only and requires root. It returns the
+  device lock flag, user entry count, pending change flag and legacy slot
+  flag. A device-wide flag cannot establish a particular user's unlock state.
+- `kern.unixnu_resume_diag` reports board sleep transitions, including entry,
+  lid and power wake counts. Use before and after the same sleep.
+- `kern.unixnu_wake_once` defaults to zero. Root can schedule one timer
+  for the next platform sleep with a delay of 15 to 120 seconds. Write zero
+  to cancel. A request expires after 90 seconds awake. It uses WFI for
+  that sleep to preserve the virtual timer. The watchdog tick and physical
+  wake sources remain armed. No recurring wake or PSCI change is installed.
+
+### Lab check
+
+Save work and keep the power key accessible. Confirm the low-power return
+agent accepts the mm build before a RAM trial. Check the connected USB
+session first. Capture the boot time and counters. Arm one wake and request
+sleep only with the test device in reach.
+
+```sh
+sysctl kern.boottime kern.unixnu_resume_diag
+sudo sysctl kern.unixnu_bag_health
+sudo sysctl kern.unixnu_wake_once=45 && sudo pmset sleepnow
+```
+
+After USB returns, establish a fresh SSH session and compare boot time,
+entry and resume counts. Verify the timer is zero and rerun usb-status.sh.
+A power-key wake, a reboot or a display-only sleep cannot confirm a timer
+wake. Test an unarmed power-key and lid wake separately. The tablet may
+require a physical key press if a sleep test fails.

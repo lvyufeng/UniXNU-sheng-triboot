@@ -1,0 +1,16 @@
+--- a/scripts/check-aks-diag-export-host.py
++++ b/scripts/check-aks-diag-export-host.py
+@@ -277,4 +277,6 @@
+ extern "C" void stub_keyevents_init(void) {}
+ extern "C" class IOService *native_keyevents_allocate(void) { return nullptr; }
++extern "C" unsigned kauth_getuid(void) { return 501; }
++extern "C" void proc_selfname(char *buf, int size) { if (size > 0) buf[0] = 0; }
+ extern "C" bool PE_parse_boot_argn(const char *name, void *arg, int max_len) {
+     if (strcmp(name, "aks") == 0 && g_has_aks && max_len >= 4) {
+@@ -374,4 +376,6 @@
+ void stub_keyevents_init(void) {{}}
+ class IOService *native_keyevents_allocate(void) {{ return nullptr; }}
++unsigned kauth_getuid(void) {{ return 501; }}
++void proc_selfname(char *buf, int size) {{ if (size > 0) buf[0] = 0; }}
+ bool PE_parse_boot_argn(const char *name, void *arg, int max_len) {{
+     if ((strcmp(name, "aks-user-notfound") == 0 || strcmp(name, "aks-screen-lock") == 0 ||

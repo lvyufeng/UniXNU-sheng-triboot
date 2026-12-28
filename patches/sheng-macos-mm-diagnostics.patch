@@ -1,0 +1,67 @@
+--- a/package/BootDiagExport.c
++++ b/package/BootDiagExport.c
+@@ -777,6 +777,64 @@
+ static const char d_bright_save[] BDE_DC = "Bright-screen CPU/DDR/GPU idle saver (0=off, 1=Wave B1)";
+ SYSCTL_PROC(_kern, OID_AUTO, unixnu_bright_save, CTLTYPE_INT | CTLFLAG_RW | CTLFLAG_LOCKED,
+             NULL, 0, unixnu_bright_save, "I", d_bright_save);
++
++#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++extern int armcpu_sleep_once(int, uint32_t) __attribute__((weak_import));
++extern volatile int32_t sheng_sleep_stats[8] __attribute__((weak_import));
++extern int native_aks_keybag_locked_fast(void) __attribute__((weak_import));
++extern size_t native_aks_list_passcode_users_kernel(uint32_t *, size_t, uint32_t *, _Bool *) __attribute__((weak_import));
++
++static int unixnu_wake_once SYSCTL_HANDLER_ARGS {
++#pragma unused(arg1, arg2)
++  if (!&armcpu_sleep_once) return ENOTSUP;
++  const int auth = unixnu_require_root(req);
++  if (auth) return auth;
++  int value = armcpu_sleep_once(0, 0);
++  if (value < 0) return ENOTSUP;
++  const int error = sysctl_handle_int(oidp, &value, 0, req);
++  if (error || !req->newptr) return error;
++  if (value && (value < 15 || value > 120)) return EINVAL;
++  return armcpu_sleep_once(1, (uint32_t)value) < 0 ? ENOTSUP : 0;
++}
++static const char d_once[] BDE_DC = "Next WFI sleep only, seconds 15..120, 0 cancels, expires after 90 seconds awake";
++SYSCTL_PROC(_kern, OID_AUTO, unixnu_wake_once, CTLTYPE_INT | CTLFLAG_RW | CTLFLAG_LOCKED,
++            NULL, 0, unixnu_wake_once, "I", d_once);
++
++static int unixnu_resume_diag SYSCTL_HANDLER_ARGS {
++#pragma unused(oidp, arg1, arg2)
++  if (!&sheng_sleep_stats) return ENOTSUP;
++  char text[192];
++  int n = snprintf(text, sizeof text, "stage=%d entries=%d lid=%d power=%d will=%d did=%d",
++                   sheng_sleep_stats[0], sheng_sleep_stats[1], sheng_sleep_stats[2], sheng_sleep_stats[3],
++                   sheng_sleep_stats[6], sheng_sleep_stats[7]);
++  if (n < 0 || (size_t)n >= sizeof text) return EOVERFLOW;
++  return SYSCTL_OUT(req, text, (size_t)n + 1);
++}
++static const char d_resume_diag[] BDE_DC = "Board sleep and resume counts";
++SYSCTL_PROC(_kern, OID_AUTO, unixnu_resume_diag, CTLTYPE_STRING | CTLFLAG_RD | CTLFLAG_LOCKED,
++            NULL, 0, unixnu_resume_diag, "A", d_resume_diag);
++
++// Root-only aggregate health. No account identifiers or item data leave the kernel.
++static int unixnu_bag_health SYSCTL_HANDLER_ARGS {
++#pragma unused(oidp, arg1, arg2)
++  if (kauth_cred_getuid(kauth_cred_get()) != 0) return EPERM;
++  if (!&native_aks_keybag_locked_fast || !&native_aks_list_passcode_users_kernel) return ENOTSUP;
++  uint32_t ids[12] = {0}, pending = 0;
++  _Bool legacy = 0;
++  size_t count = native_aks_list_passcode_users_kernel(ids, 12, &pending, &legacy);
++  if (count > 12) return EOVERFLOW;
++  unsigned users = 0;
++  for (size_t i = 0; i < count; ++i) if (ids[i] != UINT32_MAX) ++users;
++  char text[128];
++  int n = snprintf(text, sizeof text, "device_locked=%d user_entries=%u pending=%d legacy_slot=%d",
++                   native_aks_keybag_locked_fast(), users, pending != 0, (int)legacy);
++  if (n < 0 || (size_t)n >= sizeof text) return EOVERFLOW;
++  return SYSCTL_OUT(req, text, (size_t)n + 1);
++}
++static const char d_bag_health[] BDE_DC = "Device lock and aggregate user entry state";
++SYSCTL_PROC(_kern, OID_AUTO, unixnu_bag_health, CTLTYPE_STRING | CTLFLAG_RD | CTLFLAG_LOCKED,
++            NULL, 0, unixnu_bag_health, "A", d_bag_health);
++#endif
+
+ static int unixnu_sleep_psci SYSCTL_HANDLER_ARGS {
+ #pragma unused(arg1, arg2)

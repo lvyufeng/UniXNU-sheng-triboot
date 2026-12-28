@@ -1,0 +1,110 @@
+diff --git a/ArmCpu.cpp b/ArmCpu.cpp
+index 3f78b2d..7cd4f0f 100644
+--- a/ArmCpu.cpp
++++ b/ArmCpu.cpp
+@@ -1527,6 +1527,22 @@ extern "C" int armcpu_sleep_register_deep (int (*tick_suspend) (void), void (*ti
+   return 0;
+ }
+
++// A board can arm one timed diagnostic suspend without changing the normal
++// power policy. Keep a configured repeating boot timer authoritative.
++static uint64_t gWakeRequest = 0;
++extern "C" int armcpu_sleep_once (int set, uint32_t seconds)
++{
++  if (!gSleepEnabled || !gCounterHz || gSleepWakeAfterS) { return -1; }
++  if (!set) {
++    const uint64_t pending = __atomic_load_n (&gWakeRequest, __ATOMIC_ACQUIRE);
++    return static_cast<int> (armcpu_wake_delay (pending, counter (), gCounterHz));
++  }
++  const uint64_t value = armcpu_wake_request (counter (), seconds);
++  if (seconds && !value) { return -2; }
++  __atomic_store_n (&gWakeRequest, value, __ATOMIC_RELEASE);
++  return 0;
++}
++
+ // The deep wait's power_state at run time (UniXNU-sheng kern.unixnu_sleep_psci), as platform-sleep-psci sets it at boot; 0 turns it
+ // off. Returns the state for a get, 0 for a set, -1 without platform sleep, -12 when the context cannot be allocated.
+ extern "C" int armcpu_sleep_psci_control (int set, uint32_t value)
+@@ -1616,7 +1632,8 @@ static void sleepBootWait (void)
+   for (unsigned w = 1; w < words; w++) { saved[w] = read32 (gDist, 0x100 + 4 * w); }
+   armcpu_sleep_keep (saved, board != nullptr ? board->wake_spis : nullptr, board != nullptr ? board->wake_spi_count : 0, keep);
+   const uint64_t start = counter ();
+-  const uint64_t wakeAt = armcpu_sleep_deadline (start, gSleepWakeAfterS, gCounterHz);
++  const uint32_t once = armcpu_wake_take (&gWakeRequest, start, gCounterHz);
++  const uint64_t wakeAt = armcpu_sleep_deadline (start, once ? once : gSleepWakeAfterS, gCounterHz);
+   if (!armcpu_sleep_armed (keep) && wakeAt == ARMCPU_SLEEP_NEVER) {
+     st.unarmed = st.unarmed + 1;
+     st.last_reason = ArmcpuWakeNone;
+@@ -1628,7 +1645,8 @@ static void sleepBootWait (void)
+   // Deep wait: the board's tick suspended first (a tick left on would make every ping a full wake after a power-down).
+   bool tickSuspended = false;
+   uint32_t deepState = 0;
+-  if (gSleepPsciState != 0) {
++  // Keep the virtual timer and watchdog tick live for this diagnostic wait.
++  if (!once && gSleepPsciState != 0) {
+     int (*suspendTick) (void) = __atomic_load_n (&gSleepTickSuspend, __ATOMIC_ACQUIRE);
+     if (tickTicks != 0 && suspendTick != nullptr && suspendTick () == 0) {
+       tickSuspended = true;
+diff --git a/ArmCpuSleep.h b/ArmCpuSleep.h
+index 03b3906..704b6c5 100644
+--- a/ArmCpuSleep.h
++++ b/ArmCpuSleep.h
+@@ -75,6 +75,24 @@ static inline int armcpu_sleep_armed(const uint32_t keep[ARMCPU_SLEEP_SPI_WORDS]
+     return 0;
+ }
+
++// One diagnostic sleep only. A request expires after 90 seconds awake.
++// Pack the counter timestamp and duration atomically, rounding down by 256 ticks.
++static inline uint64_t armcpu_wake_request(uint64_t now, uint32_t seconds)
++{
++    return (seconds >= 15 && seconds <= 120) ? ((now & ~UINT64_C(255)) | seconds) : 0;
++}
++static inline uint32_t armcpu_wake_delay(uint64_t request, uint64_t now, uint64_t hz)
++{
++    const uint32_t delay = (uint32_t)(request & 255u);
++    const uint64_t stamp = request & ~UINT64_C(255);
++    if (!hz || hz > UINT64_MAX / 120u || now < stamp || now - stamp >= hz * 90u) return 0;
++    return delay >= 15 && delay <= 120 ? delay : 0;
++}
++static inline uint32_t armcpu_wake_take(uint64_t *request, uint64_t now, uint64_t hz)
++{
++    return armcpu_wake_delay(__atomic_exchange_n(request, 0, __ATOMIC_ACQ_REL), now, hz);
++}
++
+ // The counter value `seconds` after start, for CNTV_CVAL (a 64-bit absolute deadline: an hour at 19.2 MHz is past CNTV_TVAL's 31 bits).
+ static inline uint64_t armcpu_sleep_deadline(uint64_t start, uint32_t seconds, uint64_t hz)
+ {
+diff --git a/tests/armcpu_sleep_host.c b/tests/armcpu_sleep_host.c
+index 1d3be7c..e9c49b5 100644
+--- a/tests/armcpu_sleep_host.c
++++ b/tests/armcpu_sleep_host.c
+@@ -188,8 +188,29 @@ static void deep_wake_source(void)
+     CHECK(ArmcpuWakePowerdown == 4);
+ }
+
++static void test_once(void)
++{
++    const uint64_t hz = 19200000, now = 1000000000;
++    uint64_t request = armcpu_wake_request(now, 30);
++    CHECK(!armcpu_wake_request(now, 0));
++    CHECK(!armcpu_wake_request(now, 14));
++    CHECK(!armcpu_wake_request(now, 121));
++    CHECK(armcpu_wake_delay(request, now, hz) == 30);
++    CHECK(!armcpu_wake_delay(request, now, 0));
++    CHECK(!armcpu_wake_delay(request, 0, hz));
++    CHECK(armcpu_wake_take(&request, now + hz, hz) == 30);
++    CHECK(!armcpu_wake_take(&request, now + hz, hz));
++    request = armcpu_wake_request(now, 120);
++    CHECK(armcpu_wake_delay(request, now + 89 * hz, hz) == 120);
++    CHECK(!armcpu_wake_take(&request, now + 90 * hz, hz));
++    CHECK(!request);
++    request = armcpu_wake_request(now, 15);
++    CHECK(armcpu_wake_take(&request, now, hz) == 15);
++}
++
+ int main(void)
+ {
++    test_once();
+     keep_only_enabled_wake_spis();
+     keep_ignores_out_of_range();
+     decide_board_wake();

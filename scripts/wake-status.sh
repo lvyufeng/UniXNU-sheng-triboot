@@ -39,3 +39,7 @@ if logbuf=$(sysctl -n kern.unixnu_wifi_log 2>/dev/null) && [ -n "$logbuf" ]; the
 else
     echo ring_events=unknown
 fi
+if resume=$(sysctl -n kern.unixnu_resume_diag 2>/dev/null); then
+    printf 'board_resume=%s\n' "$resume"
+    sysctl kern.boottime kern.unixnu_wake_once
+fi
