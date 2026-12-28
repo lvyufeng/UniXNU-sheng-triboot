@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: BSD-2-Clause-Patent
 """Exercise temporary menu and transport invariants without an attached device."""
 
+from pathlib import Path
 import gzip
 import hashlib
 import struct
@@ -12,7 +13,6 @@ from check_ram_menu import CONFIG, compare_files, paths
 from test_motion_adt import node
 
 from ram_menu import (
-    BOARD,
     MAC_EMPTY_NAME,
     MAC_LOG_ARGS,
     SHIM,
@@ -30,7 +30,7 @@ from ram_menu import (
 
 class MenuTests(unittest.TestCase):
     def setUp(self):
-        self.canonical = menu(read_conf(BOARD / "board.toml"))
+        self.canonical = menu(read_conf(Path(__file__).with_name("menu_test.toml")))
         self.archived = self.canonical.replace("audio=0", "audio=12", 1)
         self.args = "audio=0 srot=270 log-sys=1 build-tag=gt data-persist=2 sheng-os=27 log-reserve=1024"
 
