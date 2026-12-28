@@ -1,0 +1,88 @@
+--- a/docs/drivers/arm-cpu.md
++++ b/docs/drivers/arm-cpu.md
+@@ -15,8 +15,10 @@
+ ## One-shot sleep diagnostic
+
+ The [external mm trial](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/527d1b8d34b589fbea23fa37db8a9d6abacdb068/MACOS.md#mm-diagnostic-image) for sheng adds an opt-in timer
+-for one WFI sleep. The request expires after 90 seconds awake. This change
+-has host coverage only. PSCI resume needs a separate device test.
++for one WFI sleep. The request expires after 90 seconds awake. On [mm and mn](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo),
++the USB device reappeared after 45.33 seconds in the same boot.
++A new SSH connection reached DarkWake before a user activity request
++completed full wake. The timer did not test deep PSCI sleep.
+
+ ## Build
+
+--- a/docs/zh/drivers/arm-cpu.md
++++ b/docs/zh/drivers/arm-cpu.md
+@@ -16,7 +16,9 @@
+
+ [sheng 的外部 mm 实验版](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/527d1b8d34b589fbea23fa37db8a9d6abacdb068/MACOS.md#mm-diagnostic-image) 增加一次性计时器，
+ 仅用于一次 WFI 浅睡眠。清醒 90 秒未进入睡眠则请求失效。
+-目前只通过主机测试，PSCI 深睡唤醒还需单独实测。
++[mm 和 mn](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo) 两次测试都在 USB 断开 45.33 秒后恢复连接。
++开机时间保持不变。后台唤醒时可重新建立 SSH 连接，收到用户活动请求后完成唤醒。
++定时器未覆盖 PSCI 深睡。
+
+ ## 构建
+
+--- a/docs/drivers/sheng-hid-input.md
++++ b/docs/drivers/sheng-hid-input.md
+@@ -17,6 +17,12 @@
+
+ On macOS a separate touch screen service observes IOHIDEventDriver publication through IOKit. A failed report schedules a retry.
+
++## Keyboard activity on sheng
++
++The [external mn board patch](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo) forwards releases to HID.
++Pressed keys, modifiers, media usages and touchpad buttons or contacts
++request user activity. An empty report alone makes no wake request.
++
+ ## Integration
+
+ The catalog records implementation scope, hardware and OS requirements, board dependencies, revision, build stage, outputs, and runtime identifiers. The selected profile orders build commands by dependency.
+--- a/docs/zh/drivers/sheng-hid-input.md
++++ b/docs/zh/drivers/sheng-hid-input.md
+@@ -10,6 +10,11 @@
+
+ macOS 通过独立的触屏服务发布触点。驱动通过 IOKit 发布通知检测事件驱动，在报告提交失败后定时重试。
+
++## sheng 键盘活动
++
++[外部 mn 板级补丁](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo) 继续向 HID 发送松键报告。
++只有按键、修饰键、媒体键或触控板按下和接触会通知电源管理。空报告不会单独请求唤醒。
++
+ ## 集成
+
+ 组件目录记录实现范围、硬件与 OS 要求、板级依赖、源码版本、构建阶段、输出和运行时标识符。所选配置按依赖顺序运行构建命令。
+--- a/docs/drivers/ath12k-wifi.md
++++ b/docs/drivers/ath12k-wifi.md
+@@ -82,6 +82,13 @@
+ Authentication and the first 15 seconds of a link retain their channel; settled
+ links refresh requested channels at intervals of at least 20 seconds.
+
++## sheng macOS sleep trial
++
++On [mn](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo), setting `kern.unixnu_wifi_sleep_off=1` before the
++first timed sleep restored Wi-Fi and SSH after full wake in one trial.
++The mo board patch selects it by default for macOS only. Repeated deep
++sleep and 5 GHz roaming remain unverified.
++
+ ## Verification
+
+ From Ath12kWifi, run the checks affected by a change:
+--- a/docs/zh/drivers/ath12k-wifi.md
++++ b/docs/zh/drivers/ath12k-wifi.md
+@@ -73,6 +73,12 @@
+ 认证期间和连接建立后的前 15 秒保留当前频道；连接稳定后，按至少 20 秒的间隔
+ 刷新请求的频道。
+
++## sheng 的 macOS 休眠测试
++
++[mn](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo) 在首次定时休眠前启用 `kern.unixnu_wifi_sleep_off=1`。
++完整唤醒后 Wi-Fi 和 SSH 自动恢复一次。mo 板级补丁仅对 macOS 默认启用此配置。
++连续深睡和 5 GHz 漫游仍需验证。
++
+ ## 验证状态
+
+ 在 Ath12kWifi 中按改动运行相关检查：

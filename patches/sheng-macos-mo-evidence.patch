@@ -1,0 +1,81 @@
+--- a/porting.toml
++++ b/porting.toml
+@@ -255,4 +255,11 @@
+
+ [[area.evidence]]
++kind = "device"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo"
++revision = "951471a1238941d45087e52a8268132c17fff201"
++command = "sudo sysctl kern.unixnu_wake_once=45 && sudo pmset sleepnow"
++result = "On mm and mn, a one-shot WFI timer returned to the same boot after a USB gap of 45.33 seconds. Platform entries advanced and the timer read zero. This test does not exercise a deep PSCI wake."
++
++[[area.evidence]]
+ kind = "host"
+ reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/527d1b8d34b589fbea23fa37db8a9d6abacdb068/MACOS.md#mm-diagnostic-image"
+@@ -814,4 +821,11 @@
+
+ [[area.evidence]]
++kind = "host"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo"
++revision = "951471a1238941d45087e52a8268132c17fff201"
++command = "python3 scripts/check-wn8030-host.py"
++result = "The mn board sends releases to HID without requesting wake activity. All 2859 WN8030 checks passed. Key and media presses, modifiers, releases and short reports have host coverage."
++
++[[area.evidence]]
+ kind = "source"
+ reference = "scripts/build-gop-legacy-display-27.py"
+@@ -1285,4 +1299,11 @@
+
+ [[area.evidence]]
++kind = "device"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo"
++revision = "951471a1238941d45087e52a8268132c17fff201"
++command = "sysctl kern.boottime kern.unixnu_resume_diag kern.unixnu_wake_once"
++result = "On mn, the NCM link reappeared during DarkWake. A new SSH session reached the same boot before the full wake count advanced."
++
++[[area.evidence]]
+ kind = "source"
+ reference = "https://github.com/UniXNU/QcomDwc3/commit/61dec8a73bf578217fca406339cb4948a5466fa8"
+@@ -1552,4 +1573,18 @@
+ [[area.evidence]]
+ kind = "host"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo"
++revision = "951471a1238941d45087e52a8268132c17fff201"
++command = "python3 src/mac_wifi/check_sleep.py PATH_TO_MO_PACKAGE/WifiNet.cpp"
++result = "The mo macOS callback defaults to radio off for sleep. Both target defaults, user power changes, repeated callbacks and the sysctl opt-out passed. The mo image has not booted on hardware."
++
++[[area.evidence]]
++kind = "device"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo"
++revision = "951471a1238941d45087e52a8268132c17fff201"
++command = "sudo sysctl kern.unixnu_wifi_sleep_off=1"
++result = "On mn, one full wake after a timed WFI sleep restored Wi-Fi automatically. One association completed without authentication timeouts and a wireless SSH connection reached the same boot. Repeated unarmed sleep remains unverified."
++
++[[area.evidence]]
++kind = "host"
+ reference = "scripts/build-wifi-userspace.py"
+ command = "python3 scripts/build-wifi-userspace.py OUT ios27"
+@@ -1741,4 +1776,11 @@
+
+ [[area.evidence]]
++kind = "device"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo"
++revision = "951471a1238941d45087e52a8268132c17fff201"
++command = "caffeinate -u -t 2"
++result = "On mn the background timer wake advanced to full wake on user activity over USB. On mm a separate unarmed power-key wake returned to the same boot after 281 seconds."
++
++[[area.evidence]]
+ kind = "host"
+ reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/527d1b8d34b589fbea23fa37db8a9d6abacdb068/MACOS.md#mm-diagnostic-image"
+@@ -2302,4 +2344,11 @@
+
+ [[area.evidence]]
++kind = "device"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo"
++revision = "951471a1238941d45087e52a8268132c17fff201"
++command = "sudo sysctl kern.unixnu_bag_health"
++result = "On mm, an interactive desktop unlock left the device lock flag set and user entry count at zero. The bookmark service retried migration. Photos remains unresolved."
++
++[[area.evidence]]
+ kind = "host"
+ reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/527d1b8d34b589fbea23fa37db8a9d6abacdb068/MACOS.md#mm-diagnostic-image"
