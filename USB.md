@@ -101,3 +101,13 @@ ssh sheng-usb 'sh -s' < scripts/usb-status.sh
 The check requires an active NCM interface under the native controller
 and both SSH endpoints on that interface. It returns an error on a
 wireless session even if the USB cable is attached.
+
+## Timer and full wake
+
+On both mm and mn, 45-second one-shot tests disconnected the USB device
+for 45.33 seconds as measured by the host controller. The platform entry
+count increased, the boot time stayed constant, and the timer returned
+to zero. A new wired SSH session reached the background wake. A two-second
+`caffeinate -u` request promoted it to full wake. The screen lock remained
+active. The timer has no role in a normal unarmed power-key wake.
+See [the radio comparison](MACOS.md#mn-and-mo) for wireless results.

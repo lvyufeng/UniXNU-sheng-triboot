@@ -18,7 +18,20 @@ if pgrep -x Photos >/dev/null; then
     echo "Photos already running, leaving it alone"
     exit 2
 fi
-open -gj -a Photos
+case ${SHENG_PHOTOS_OPEN:-default} in
+    default) open -gj -a Photos ;;
+    existing)
+        library="$HOME/Pictures/Photos Library.photoslibrary"
+        set -- "$HOME"/Pictures/*.photoslibrary
+        if [ "$#" != 1 ] || [ "$1" != "$library" ] || [ ! -d "$library" ] ||
+            [ -L "$library" ] || [ -L "$HOME/Pictures" ]; then
+            echo "Expected one existing standard library"
+            exit 2
+        fi
+        open -gj -a Photos "$library"
+        ;;
+    *) exit 2 ;;
+esac
 sleep 12
 pid=$(pgrep -u "$uid" -x Photos || true)
 case "$pid" in

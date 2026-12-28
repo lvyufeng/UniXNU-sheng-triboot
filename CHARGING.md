@@ -65,7 +65,7 @@ start the watcher locally before sleep instead of waiting for Wi-Fi.
 
 ## Optional low-battery return to Android
 
-For temporary macOS boots m9 through mm on this layout, a normal restart
+For temporary macOS boots m9 through mo on this layout, a normal restart
 boots stock Android. Verify that path first. Do not install this policy
 if your boot menu automatically selects macOS after restart. Check the
 fallback again before adding future build tags.

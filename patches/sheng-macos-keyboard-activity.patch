@@ -1,0 +1,54 @@
+--- a/package/Wn8030.h
++++ b/package/Wn8030.h
+@@ -250,4 +250,15 @@
+ }
+
++/* Forward releases to HID without asking the power manager to wake. */
++static inline int wn8030_key_activity(const uint8_t *report, unsigned length)
++{
++    if (!report || !length) return 0;
++    if (report[0] == WN8030_KEYBOARD_ID && length == WN8030_KEYBOARD_REPORT)
++        return report[1] != 0u || wn8030_is_typing_key(report);
++    if (report[0] == WN8030_CONSUMER_ID && length == WN8030_CONSUMER_REPORT)
++        return report[1] != 0u || report[2] != 0u;
++    return 0;
++}
++
+ #ifdef __cplusplus
+ }
+--- a/package/KeyboardProbe.cpp
++++ b/package/KeyboardProbe.cpp
+@@ -912,6 +912,7 @@
+                 wn8030_keep_lone_contact = savedLone;
+             }
+-            bool activeCover = (f.kind != Wn8030Touchpad) || (touchpad[1] != 0);
+-            if (!activeCover) {
++            bool activeCover = f.kind == Wn8030Touchpad ? touchpad[1] != 0
++                                                        : wn8030_key_activity(f.report, f.length) != 0;
++            if (f.kind == Wn8030Touchpad && !activeCover) {
+                 for (uint32_t i = 0; i < WN8030_TOUCHPAD_FINGERS; ++i) {
+                     if (touchpad[2 + 6 * i] & 1u) {activeCover = true; break;}
+--- a/package/tests/wn8030_host.c
++++ b/package/tests/wn8030_host.c
+@@ -638,4 +638,21 @@
+         const uint8_t key_a[WN8030_KEYBOARD_REPORT]    = {WN8030_KEYBOARD_ID, 0x00, 0, 0x04, 0, 0, 0, 0, 0};
+         CHECK(!wn8030_is_typing_key(mod_only) && wn8030_is_typing_key(key_a));
++        const uint8_t up[WN8030_KEYBOARD_REPORT] = {WN8030_KEYBOARD_ID};
++        const uint8_t reserved[WN8030_KEYBOARD_REPORT] = {WN8030_KEYBOARD_ID, 0, 1};
++        uint8_t media[WN8030_CONSUMER_REPORT] = {WN8030_CONSUMER_ID};
++        CHECK(!wn8030_key_activity(NULL, 0));
++        CHECK(!wn8030_key_activity(up, sizeof(up)));
++        CHECK(!wn8030_key_activity(reserved, sizeof(reserved)));
++        CHECK(wn8030_key_activity(mod_only, sizeof(mod_only)));
++        CHECK(wn8030_key_activity(key_a, sizeof(key_a)));
++        CHECK(!wn8030_key_activity(key_a, sizeof(key_a) - 1));
++        CHECK(!wn8030_key_activity(media, sizeof(media)));
++        media[1] = 0xe9;
++        CHECK(wn8030_key_activity(media, sizeof(media)));
++        media[1] = 0; media[2] = 1;
++        CHECK(wn8030_key_activity(media, sizeof(media)));
++        CHECK(!wn8030_key_activity(media, 2));
++        media[0] = WN8030_TOUCHPAD_ID;
++        CHECK(!wn8030_key_activity(media, sizeof(media)));
+     }
+     printf("PASS WN8030: %u checks\n", checks);

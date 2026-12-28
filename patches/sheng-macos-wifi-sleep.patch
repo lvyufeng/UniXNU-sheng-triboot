@@ -1,0 +1,20 @@
+--- a/package/WifiNet.cpp
++++ b/package/WifiNet.cpp
+@@ -1052,5 +1052,5 @@
+ #endif
+
+-// Wi-Fi across platform sleep (kern.unixnu_wifi_sleep_off, default 0):
++// Wi-Fi across platform sleep (kern.unixnu_wifi_sleep_off, macOS 1, other targets 0):
+ //   1: turn radio off on will-sleep (explicit link down to BSD/Apple80211, then nw_wifi_power(0)) and back on at wake,
+ //      leaving gPower untouched so the wireless daemon rejoins automatically after wake.
+@@ -1059,5 +1059,10 @@
+ // sheng_wifi_sleep_stats: [0] off, [1] on, [2] already_off, [3] now_off, [4] m3_entered, [5] last_m3_state.
+ extern "C" {
++// Rejoin after full wake. Keep the existing sysctl override and the user's power setting.
++#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++volatile uint32_t sheng_wifi_sleep_off_enabled = 1;
++#else
+ volatile uint32_t sheng_wifi_sleep_off_enabled;
++#endif
+ volatile uint32_t sheng_wifi_sleep_stats[6];
+ }

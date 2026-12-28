@@ -98,8 +98,10 @@ The Photos hang remains open.
 The mm RAM boot reached Finder and USB SSH. At the locked desktop the
 device lock flag was set, the user entry count was zero, and the pending
 and legacy slot flags were clear. The bookmark service reported -25308.
-A successful interactive login still needs a fresh comparison. Do not
-infer a specific password error from these counters.
+After a power-key wake and a confirmed interactive desktop unlock, all
+four flags and counts stayed the same. A three-minute log window included a
+login validation failure and a bookmark migration retry. A later window
+contained three retries. The counters do not identify a password error.
 
 On ml, Photos waited for the system library URL and
 ScopedBookmarkAgent retried key migration every 60 seconds. The same error
@@ -143,3 +145,56 @@ entry and resume counts. Verify the timer is zero and rerun usb-status.sh.
 A power-key wake, a reboot or a display-only sleep cannot confirm a timer
 wake. Test an unarmed power-key and lid wake separately. The tablet may
 require a physical key press if a sleep test fails.
+
+## mn and mo
+
+On mm a power-key wake after 281 seconds returned to the same boot. USB
+SSH returned, but wireless authentication timed out. Cycling the radio
+after the failure did not recover the link. A separate sleep request
+recorded a keyboard activity assertion without another platform entry.
+The timer stayed armed and was cancelled. The trace cannot distinguish a
+press from a release.
+
+Apply `patches/sheng-macos-keyboard-activity.patch` to the mm board for mn.
+A released key or media button still reaches HID. Only a pressed key,
+modifier, media usage, touchpad button or contact requests activity.
+The WN8030 host suite passed 2,859 checks. Keyboard HID, service, link,
+board sleep and lid suites also passed. New physical typing tests are pending.
+
+On mn, Finder started and Wi-Fi associated before sleep. Over wired SSH
+we set `sudo sysctl kern.unixnu_wifi_sleep_off=1` before the first sleep.
+A single 45-second timer woke the same boot. USB returned during DarkWake.
+After a wired user-activity request, the full-wake count advanced. One
+radio off/on pair was followed by one successful association and no
+authentication timeout. A second SSH connection over Wi-Fi confirmed
+the same boot time and entry count. This was one WFI cycle. It does not
+isolate the effect of the radio policy from the choice of sleep state.
+
+For mo, also apply `patches/sheng-macos-wifi-sleep.patch`. On macOS the
+board defaults to level 1. It leaves a disabled radio off and skips
+MHI M3. Other targets retain level 0. To restore level 0 for this boot,
+run `sudo sysctl kern.unixnu_wifi_sleep_off=0` while awake. The image passed
+host tests, kernel build, payload checks and staging. Boot is unverified.
+
+Run the following on the host with the patched board checkout.
+
+```sh
+python3 -B src/mac_wifi/check_sleep.py "$BOARD/package/WifiNet.cpp"
+python3 -B src/mac_wifi/check_ready.py "$BOARD/package/WifiNet.cpp"
+ssh sheng-usb 'sh -s' < scripts/resume-status.sh
+```
+
+The last command reads the device. Compare boot time, platform entry
+count and full-wake count across a cycle. The radio summary starts at
+the last off marker in the log ring. It may describe an earlier cycle
+if the latest sleep had no radio transition. Verify a new connection.
+
+### Photos launch comparison
+
+Run `scripts/photos-remote.sh TABLET_ALIAS existing` only on a test desktop
+with a single standard library. This asks Launch Services to open that
+library directly. It skips an existing app, multiple visible libraries
+under Pictures, a missing default library and symlinks at either path.
+A launch can update normal app state. The script never creates, removes
+or repairs a library. This path still needs testing on the tablet.
+Do not infer success from an accepted open request.

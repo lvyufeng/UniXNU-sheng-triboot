@@ -12,7 +12,7 @@ chain. A wrong layout or image can destroy data or prevent the tablet from booti
 | --- | --- |
 | HyperOS OS3.0.306.0.WNXCNXM | Stock boot and ADB used for staging. Other ROMs require new kernel and recovery checks. |
 | iPadOS 27.0.1 (24A446) | Desktop, touch, rotation and GPU wallpaper observed in trials. Portrait widget corners and glass artifacts remain. |
-| macOS 27.3 (26C5035r) | Home directory survived reboot. Cover keyboard and trackpad worked. Two mh boots reached Wi-Fi and SSH before GUI login. Two ml boots reached [wired SSH](USB.md) and reported zero top inset. Photos still hangs. |
+| macOS 27.3 (26C5035r) | Home directory survived reboot. Cover keyboard and trackpad worked. Two mh boots reached Wi-Fi and SSH before GUI login. Two ml boots reached [wired SSH](USB.md) and reported zero top inset. The [mn timed wake](MACOS.md#mn-and-mo) restored wired and wireless SSH. Photos still hangs. |
 | T8 combined selector | Offline only. 57 emulated paths and 1,208 key intervals checked. Physical selection and recovery still need validation. |
 
 ## Host checks
