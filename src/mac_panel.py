@@ -35,6 +35,7 @@ PAYLOAD = "382f3c7ef45ea15a8130a852b274b70c49ce99b1f5213af4588651b70df3dccd"
 LCD_PAYLOAD = "085a84229576c64b6631af874db86f9056c2a763f3c090aa1d2ec57d76198033"
 PROFILE_PAYLOAD = "22a441bfa30d489277a5b202460193f599af533ba4107c035a126f1fae90f068"
 PAYLOADS = {
+    "mi": "cfcef1b785bec21792871a8a0276bdd6b2bec7117a6df342fee6ee9df622c73d",
     "mh": "e79f3137742315eb6378424a7af5631f5363a5ddd5f179076d99054f29df58aa",
     "mg": "ccd703639d2ceb68a33d4eee0ccf1efac9aa1a8d7964c52c169e602100283c31",
     "mf": "d687ff45b4a0dd0939971cddbf6875e174c0fd063bdc2598b814eca709d1ed96",
@@ -57,12 +58,12 @@ def check_panel(before, after, tag="ma"):
     product = ("device-tree", "product")
     chosen = ("device-tree", "chosen")
     require(tag in PAYLOADS, "invalid trial")
-    for key in LCD_FLAGS if tag in ("mc", "md", "me", "mf", "mg", "mh") else (FLAG,):
+    for key in LCD_FLAGS if tag in ("mc", "md", "me", "mf", "mg", "mh", "mi") else (FLAG,):
         require(
             expected[product].pop(key, None) == (1).to_bytes(4, "little"),
             "missing m9 " + key,
         )
-        if tag in ("mc", "md", "me", "mf", "mg", "mh"):
+        if tag in ("mc", "md", "me", "mf", "mg", "mh", "mi"):
             expected[product][key] = bytes(4)
     if tag == "mf":
         key = "artwork-device-subtype"
@@ -71,7 +72,7 @@ def check_panel(before, after, tag="ma"):
             "unexpected artwork subtype",
         )
         expected[product][key] = (2032).to_bytes(4, "little")
-    if tag in ("md", "mg", "mh"):
+    if tag in ("md", "mg", "mh", "mi"):
         root = ("device-tree",)
         old_name = "MacBook Pro (14-inch PROLED XDR Display)"
         for node, key, old_value, new_value in (
@@ -112,7 +113,7 @@ def menu_text(text, tag, args):
     )
     mac["args"] = args + " build-tag=" + tag + " log-sys=1"
     result = text.replace("build-tag=m9", "build-tag=" + tag)
-    if tag in ("md", "me", "mf", "mg", "mh"):
+    if tag in ("md", "me", "mf", "mg", "mh", "mi"):
         require("keep-jobs" not in text, "duplicate job policy")
         mac["args"] += " keep-jobs=1"
         result = result.replace(
@@ -163,7 +164,7 @@ def build(core, work, baseline, release, out, tag):
                 path.write_bytes(data)
             elif path == stage / MAC:
                 require(data.count(LAYOUT_FEATURE) == 1, "missing ANSI feature")
-                if tag in ("md", "me", "mf", "mg", "mh"):
+                if tag in ("md", "me", "mf", "mg", "mh", "mi"):
                     require(b"keep-jobs" + bytes(1) in data, "missing preserve policy")
                 if tag != "ma":
                     path.write_bytes(data)

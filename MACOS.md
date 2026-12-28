@@ -1,0 +1,37 @@
+# macOS 27.3 diagnostic builds
+
+## mh and mi
+
+Both use the same Data area, GPU add-on, network readiness change and
+login service policy. Keep the existing device identity and login credentials.
+The test does not initialize Data, change the login password or rebuild the library.
+
+On mh, Photos waited for the system library URL via photolibraryd.
+ScopedBookmarkAgent repeatedly waited in its migration routine.
+The logs included error -25308. The wait continued after closing Photos.
+This identifies the wait chain. It does not prove that a component update
+will fix it.
+
+The mi trial changes two inputs together, relative to mh.
+
+1. Apply only the package/KeyStoreProbe.cpp change from
+   [UniXNU-sheng e342411](https://github.com/UniXNU/UniXNU-sheng/commit/e342411498d96b2056e70bae8bcc5d041bda0e7a)
+   to the local device package.
+2. Select [AppleKeyStoreState 25b0619](https://github.com/UniXNU/AppleKeyStoreState/tree/25b0619fcd700be9e3d0289c7a6b7404a6f69df5)
+   with the additional UniXNU option
+   `--local-module "driver:AppleKeyStoreState=$CHECKOUT"` for tree, kernel and payload.
+   Verify the generated tree points to this checkout before packaging.
+
+The profile in src/mac_panel.py uses the m9 menu as a baseline. The only
+changed files in its EFI volume are the macOS kernel, the associated
+device tree and the menu configuration. The expected hashes identify the
+specific local trials. Other hardware and rebuilds may have different hashes.
+
+## Verification
+
+Run `ssh TABLET_ALIAS 'sh -s' < scripts/photos-status.sh` from this directory
+after desktop login and again after launching Photos. Use an already trusted
+connection. The script samples the current user's processes and prints
+only known wait indicators. It does not open a library or print stack traces.
+An absent process or unavailable sample does not mean success. Verify that
+the main window responds and the app quits normally before reporting a fix.

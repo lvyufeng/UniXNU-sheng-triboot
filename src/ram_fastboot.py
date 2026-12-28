@@ -10,6 +10,10 @@ import sys
 
 # Local, device-specific artifacts. The pictures, Apple files and keys stay outside git.
 BUILDS = {
+    "mi": (
+        132595712,
+        "d7ca81bddf36c8b56e15d9636b823cac4e4445c380ad026d62ad32d2ae5e4d46",
+    ),
     "mh": (
         132583424,
         "f30040e83d803ba5b32e24328b2f6cd8d5d469d55eaf46d7ab6835b3be4bc8f5",
@@ -338,6 +342,7 @@ RATIO_BUILDS = {
     "m9",
     "ma",
     "mb",
+    "mi",
     "mh",
     "mg",
     "mf",

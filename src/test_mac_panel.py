@@ -76,7 +76,7 @@ class Panel(unittest.TestCase):
         )
         for tag in ("ma", "mb", "mc"):
             self.assertEqual(menu_text(text, tag, args), text.replace("m9", tag))
-        for tag in ("md", "me", "mf", "mg", "mh"):
+        for tag in ("md", "me", "mf", "mg", "mh", "mi"):
             self.assertEqual(
                 menu_text(text, tag, args),
                 text.replace("m9 log-sys=1", f"{tag} log-sys=1 keep-jobs=1"),

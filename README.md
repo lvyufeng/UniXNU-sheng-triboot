@@ -42,6 +42,8 @@ override. A passing host test alone does not prove a running image uses it.
 The other macOS patches include independent display experiments. Do not
 apply the entire directory as a series.
 
+See [macOS trials and Photos diagnostics](MACOS.md) for the mh and mi comparison.
+
 ## Architecture and inputs
 
 * The physical space remaining after fixed partitions is split approximately
