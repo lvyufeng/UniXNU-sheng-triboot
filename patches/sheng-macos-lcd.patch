@@ -1,0 +1,16 @@
+--- a/board.toml
++++ b/board.toml
+@@ -338,6 +338,13 @@
+ "confirm_titles" = ["Initialize Data and boot"]
+ "confirm_args" = ["data-reset=1"]
+ 
++# LCD with the camera in the bezel. Request a full rectangular desktop.
++["os_overrides"."macos-27.3-26C5035r"."adt"."product"."u32"]
++"partially-occluded-display" = 0
++"has-round-cornered-mac-display" = 0
++"oled-display" = 0
++"supports-burnin-mitigation" = 0
++
+ ["os_overrides"."macos-27.3-26C5035r"."payload"."adt"]
+ # T6050, the chip of Mac17,11.
+ "chip_id" = "6050"

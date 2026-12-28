@@ -1,0 +1,17 @@
+__pycache__/
+.ruff_cache/
+.DS_Store
+out/
+build/
+*.dSYM/
+*.img
+*.ipsw
+*.dmg*
+*.raw
+*.o
+*.dbr
+*.bin
+*.macho*
+*.pem
+*.key
+*.log

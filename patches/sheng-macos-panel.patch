@@ -1,0 +1,11 @@
+--- a/board.toml
++++ b/board.toml
+@@ -384,6 +384,8 @@
+ 
+ ["os_overrides"."macos-27.3-26C5035r"]
+ "remove" = [
++  # The front camera sits in the bezel, outside the active display.
++  "adt.product.u32.partially-occluded-display",
+   "payload.skip_setup_tool",
+   "payload.runtime.wallpapers",
+   "payload.runtime.wifi_launchd_cache",

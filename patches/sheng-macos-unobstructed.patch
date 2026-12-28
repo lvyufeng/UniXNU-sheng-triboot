@@ -1,0 +1,28 @@
+--- a/board.toml
++++ b/board.toml
+@@ -337,7 +337,25 @@
+ "confirm" = "Erase macOS Data and initialize it from this installation seed?"
+ "confirm_titles" = ["Initialize Data and boot"]
+ "confirm_args" = ["data-reset=1"]
++
++# Test a display profile without a camera housing. Keep the kernel target and board identifiers.
++["os_overrides"."macos-27.3-26C5035r"."adt"."root"."string"]
++"model" = "Mac16,10"
++
++["os_overrides"."macos-27.3-26C5035r"."adt"."product"."string"]
++"product-name" = "Mac mini (M4, 2024)"
++"product-description" = "Mac mini (M4, 2024)"
++"fdr-product-type" = "Mac16,10"
++"sub-product-type" = "Mac16,10"
++"unique-model" = "J773gAP"
+ 
++# LCD with the camera in the bezel. Request a full rectangular desktop.
++["os_overrides"."macos-27.3-26C5035r"."adt"."product"."u32"]
++"partially-occluded-display" = 0
++"has-round-cornered-mac-display" = 0
++"oled-display" = 0
++"supports-burnin-mitigation" = 0
++
+ ["os_overrides"."macos-27.3-26C5035r"."payload"."adt"]
+ # T6050, the chip of Mac17,11.
+ "chip_id" = "6050"

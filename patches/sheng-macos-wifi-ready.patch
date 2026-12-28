@@ -1,0 +1,64 @@
+--- a/package/WifiNet.cpp
++++ b/package/WifiNet.cpp
+@@ -154,6 +154,29 @@
+ lck_grp_t *gGrp;
+ lck_mtx_t *gLock;
+ bool gPower = true;
++#if SHENG_WIFI_ETHERNET
++// Only the packet worker posts readiness, after a successful framework query.
++// A sleeping or powered-down interface must not start an automatic join.
++enum { kEvDriverAvailable = 55 }; // Same Apple80211 message as WifiAwdlCore.h.
++static unsigned gReadyFlags;
++enum { kQueried = 1, kSuspended = 2, kAnnounced = 4 };
++static void availabilityQuery() {
++  __atomic_fetch_or(&gReadyFlags, kQueried, __ATOMIC_RELEASE);
++}
++static void availabilitySleep(bool sleeping) {
++  if (sleeping) __atomic_fetch_or(&gReadyFlags, kSuspended, __ATOMIC_ACQ_REL);
++  else __atomic_fetch_and(&gReadyFlags, ~(unsigned)(kSuspended | kAnnounced), __ATOMIC_ACQ_REL);
++}
++static bool claimAvailability(bool powered) {
++  if (!powered) {
++    __atomic_fetch_and(&gReadyFlags, ~(unsigned)kAnnounced, __ATOMIC_ACQ_REL);
++    return false;
++  }
++  unsigned expected = kQueried;
++  return __atomic_compare_exchange_n(&gReadyFlags, &expected, kQueried | kAnnounced,
++                                     false, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE);
++}
++#endif
+ bool gLinkSuppressed;   // hide the old station snapshot while an explicit disconnect drains
+ bool gKeepJoin;         // wifi-aj=2: the unattended test join owns the association; the wireless daemon's disconnects are not carried out
+ bool gKeyed;   // the last join used a passphrase
+@@ -971,6 +994,10 @@
+     if (ifp != kKernelRequest) rq->req_kernel = 0;   // the caller of an ioctl owns those bytes
+     const uint32_t len = rq->req_len; const int32_t val = rq->req_val;
+     int e = apple80211(cmd == SIOCSA80211, *rq);
++#if SHENG_WIFI_ETHERNET
++    if (!e && cmd == SIOCGA80211 && (rq->req_type == kPower || rq->req_type == kDriverVersion))
++      availabilityQuery();
++#endif
+     // every request with its answer, for the first few hundred; then a type's first one only
+     static unsigned shown; const int type = rq->req_type; const bool first = type >= 0 && type < 256 && !(gLogged[type / 32] & (1u << (type % 32)));
+     if (type >= 0 && type < 256) gLogged[type / 32] |= 1u << (type % 32);
+@@ -1037,6 +1064,9 @@
+ static bool gSleepRadioOff;
+ static bool gSleepM3;
+ extern "C" void sheng_wifi_sleep_radio(int sleeping) {
++#if SHENG_WIFI_ETHERNET
++  availabilitySleep(sleeping != 0);
++#endif
+   if (sleeping) {
+     const uint32_t level = __atomic_load_n(&sheng_wifi_sleep_off_enabled, __ATOMIC_ACQUIRE);
+     if (!level || gSleepRadioOff) return;
+@@ -1266,6 +1296,10 @@
+     age_rx_spares();
+ #if SHENG_WIFI_ETHERNET
+     if (!gIf) { gIf = sheng_ethernet_ifnet(); if (!gIf) continue; }
++    if (claimAvailability(gPower && st.state != NW_STA_OFF)) {
++      const uint32_t available = 1;
++      post_event(kEvDriverAvailable, &available, sizeof available);
++    }
+ #endif
+     if (diagnostics && second % 10 == 0) {
+       nw_control_stats control{}; nw_wifi_control_stats_get(&control);

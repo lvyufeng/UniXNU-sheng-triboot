@@ -1,0 +1,17 @@
+--- a/board.toml
++++ b/board.toml
+@@ -337,6 +337,14 @@
+ "confirm" = "Erase macOS Data and initialize it from this installation seed?"
+ "confirm_titles" = ["Initialize Data and boot"]
+ "confirm_args" = ["data-reset=1"]
++
++# LCD with the camera in the bezel. Request a full rectangular desktop.
++["os_overrides"."macos-27.3-26C5035r"."adt"."product"."u32"]
++"partially-occluded-display" = 0
++"artwork-device-subtype" = 2032
++"has-round-cornered-mac-display" = 0
++"oled-display" = 0
++"supports-burnin-mitigation" = 0
+ 
+ ["os_overrides"."macos-27.3-26C5035r"."payload"."adt"]
+ # T6050, the chip of Mac17,11.
