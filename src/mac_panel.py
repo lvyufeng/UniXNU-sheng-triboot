@@ -35,6 +35,7 @@ PAYLOAD = "382f3c7ef45ea15a8130a852b274b70c49ce99b1f5213af4588651b70df3dccd"
 LCD_PAYLOAD = "085a84229576c64b6631af874db86f9056c2a763f3c090aa1d2ec57d76198033"
 PROFILE_PAYLOAD = "22a441bfa30d489277a5b202460193f599af533ba4107c035a126f1fae90f068"
 PAYLOADS = {
+    "mj": "cfcef1b785bec21792871a8a0276bdd6b2bec7117a6df342fee6ee9df622c73d",
     "mi": "cfcef1b785bec21792871a8a0276bdd6b2bec7117a6df342fee6ee9df622c73d",
     "mh": "e79f3137742315eb6378424a7af5631f5363a5ddd5f179076d99054f29df58aa",
     "mg": "ccd703639d2ceb68a33d4eee0ccf1efac9aa1a8d7964c52c169e602100283c31",
@@ -58,12 +59,12 @@ def check_panel(before, after, tag="ma"):
     product = ("device-tree", "product")
     chosen = ("device-tree", "chosen")
     require(tag in PAYLOADS, "invalid trial")
-    for key in LCD_FLAGS if tag in ("mc", "md", "me", "mf", "mg", "mh", "mi") else (FLAG,):
+    for key in LCD_FLAGS if tag in ("mc", "md", "me", "mf", "mg", "mh", "mi", "mj") else (FLAG,):
         require(
             expected[product].pop(key, None) == (1).to_bytes(4, "little"),
             "missing m9 " + key,
         )
-        if tag in ("mc", "md", "me", "mf", "mg", "mh", "mi"):
+        if tag in ("mc", "md", "me", "mf", "mg", "mh", "mi", "mj"):
             expected[product][key] = bytes(4)
     if tag == "mf":
         key = "artwork-device-subtype"
@@ -72,7 +73,7 @@ def check_panel(before, after, tag="ma"):
             "unexpected artwork subtype",
         )
         expected[product][key] = (2032).to_bytes(4, "little")
-    if tag in ("md", "mg", "mh", "mi"):
+    if tag in ("md", "mg", "mh", "mi", "mj"):
         root = ("device-tree",)
         old_name = "MacBook Pro (14-inch PROLED XDR Display)"
         for node, key, old_value, new_value in (
@@ -113,12 +114,26 @@ def menu_text(text, tag, args):
     )
     mac["args"] = args + " build-tag=" + tag + " log-sys=1"
     result = text.replace("build-tag=m9", "build-tag=" + tag)
-    if tag in ("md", "me", "mf", "mg", "mh", "mi"):
+    if tag in ("md", "me", "mf", "mg", "mh", "mi", "mj"):
         require("keep-jobs" not in text, "duplicate job policy")
         mac["args"] += " keep-jobs=1"
         result = result.replace(
             f"build-tag={tag} log-sys=1", f"build-tag={tag} log-sys=1 keep-jobs=1"
         )
+    if tag == "mj":
+        # Use the mi kernel's real per-user state queries. Omit two optional
+        # logging arguments to stay within the existing transport limit.
+        before = mac["args"]
+        tokens = before.split()
+        for key in ("log=1", "log-sys=1", "aks-keybag=1"):
+            require(tokens.count(key) == 1, "unexpected mi log or keybag profile")
+        require(not any(t.partition("=")[0] == "aks-user-notfound" for t in tokens),
+                "duplicate user state policy")
+        tokens.remove("log=1")
+        tokens.remove("log-sys=1")
+        tokens.append("aks-user-notfound=0")
+        mac["args"] = " ".join(tokens)
+        result = result.replace(before, mac["args"], 1)
     require(len(mac["args"].encode()) <= 1000, "boot argument limit")
     require(tomllib.loads(result) == doc, "menu mismatch")
     return result
@@ -164,7 +179,7 @@ def build(core, work, baseline, release, out, tag):
                 path.write_bytes(data)
             elif path == stage / MAC:
                 require(data.count(LAYOUT_FEATURE) == 1, "missing ANSI feature")
-                if tag in ("md", "me", "mf", "mg", "mh", "mi"):
+                if tag in ("md", "me", "mf", "mg", "mh", "mi", "mj"):
                     require(b"keep-jobs" + bytes(1) in data, "missing preserve policy")
                 if tag != "ma":
                     path.write_bytes(data)

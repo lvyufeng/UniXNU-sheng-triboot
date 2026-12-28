@@ -55,3 +55,20 @@ SSH authentication or boot menu selection.
 
 On the second mi boot the console owner matched the selected account,
 Finder and Dock were running, and SSH was available over Wi-Fi.
+
+## mj and Photos
+
+The mj trial reuses the complete mi kernel and device tree. It requests
+per-user state reporting instead of the compatibility "not found" answer.
+It removes two optional boot log flags to fit the menu. The boot arguments
+total 998 bytes. Only the EFI menu file changed. Automatic login and SSH
+worked, and runtime telemetry confirmed the requested mode. Photos still
+waited for the library URL, the bookmark agent still waited during
+migration, and the OS logged -25308. Do not treat this as a Photos fix.
+
+For an unattended lab check with an existing SSH alias, run
+`scripts/photos-remote.sh TABLET_ALIAS`. The script requires the active
+desktop account on the macOS target. It skips an existing Photos instance.
+It asks only its newly opened background instance to quit normally.
+It does not force termination. A visible prompt or an app that remains
+active needs separate inspection. No account or gallery reset is involved.

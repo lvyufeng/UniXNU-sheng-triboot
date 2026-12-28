@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: BSD-2-Clause-Patent
 import hashlib
+import subprocess
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from ram_fastboot import BUILDS, COMBINED_BUILDS, RATIO_BYTES, RATIO_BUILDS, run
+from ram_fastboot import BUILDS, COMBINED_BUILDS, RATIO_BYTES, RATIO_BUILDS, invoke, run
 from capacity_plan import disks
 
 
@@ -122,3 +123,15 @@ class RamTrial(unittest.TestCase):
         with self.assertRaises(ValueError):
             run(self.path, "local", True, self.simulate)
         self.assertEqual(len(self.sent), 1)
+
+    @patch("ram_fastboot.subprocess.run")
+    def test_failure_stage(self, call):
+        call.return_value.returncode = 1
+        with self.assertRaisesRegex(ValueError, "failed during read product"):
+            invoke("-s", "example", "getvar", "product")
+        call.side_effect = subprocess.TimeoutExpired(["fastboot"], 75)
+        with self.assertRaisesRegex(ValueError, "outcome uncertain") as caught:
+            invoke("-s", "example", "boot", "local-path")
+        self.assertNotIn("example", str(caught.exception))
+        self.assertNotIn("local-path", str(caught.exception))
+        self.assertEqual(call.call_count, 2)

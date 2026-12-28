@@ -10,6 +10,10 @@ import sys
 
 # Local, device-specific artifacts. The pictures, Apple files and keys stay outside git.
 BUILDS = {
+    "mj": (
+        132595712,
+        "4de3ddb809dcc5b33874904a5201a7107ff6ec3c6a530005640e50c5436a04c8",
+    ),
     "mi": (
         132595712,
         "d7ca81bddf36c8b56e15d9636b823cac4e4445c380ad026d62ad32d2ae5e4d46",
@@ -342,6 +346,7 @@ RATIO_BUILDS = {
     "m9",
     "ma",
     "mb",
+    "mj",
     "mi",
     "mh",
     "mg",
@@ -376,16 +381,26 @@ def check_image(path, build):
 
 
 def invoke(*args):
-    result = subprocess.run(
-        ["fastboot", *args],
-        stdin=subprocess.DEVNULL,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        timeout=75 if "boot" in args else 10,
-        text=True,
-        errors="replace",
-    )
-    require(result.returncode == 0, "Fastboot command failed")
+    boot = args[2:3] == ("boot",)
+    if boot:
+        stage = "boot transfer or start (outcome uncertain, do not retry automatically)"
+    elif args[2:3] == ("getvar",):
+        stage = "read " + args[3]
+    else:
+        stage = "device enumeration"
+    try:
+        result = subprocess.run(
+            ["fastboot", *args],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.STDOUT,
+            timeout=75 if boot else 10,
+            text=True,
+            errors="replace",
+        )
+    except subprocess.TimeoutExpired:
+        raise ValueError("Fastboot timed out during " + stage) from None
+    require(result.returncode == 0, "Fastboot failed during " + stage)
     return result.stdout
 
 
@@ -464,8 +479,6 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         mv, limit = run(args.image, args.build, args.boot)
-    except subprocess.TimeoutExpired:
-        sys.exit("Fastboot timed out. Check USB and the tablet before retrying")
     except (ValueError, OSError) as exc:
         sys.exit(str(exc))
     layout = "2:1:1" if args.build in RATIO_BUILDS else "two 256 GiB windows"

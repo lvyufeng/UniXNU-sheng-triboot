@@ -68,6 +68,21 @@ class Panel(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_panel(old, screen(b"b", {**off, key: struct.pack("<I", 1)}), "mc")
 
+    def test_mj_user_state(self):
+        args = "sheng-os=73 data-persist=2 aks-keybag=1 log=1 log-reserve=1024"
+        def render(base):
+            text = ('[boot]\ndefault="macos"\ntimeout=8\n[[entry]]\nid="macos"\n'
+                    'args="' + base + ' build-tag=m9 log-sys=1"\n')
+            return menu_text(text, "mj", base)
+        self.assertIn("data-persist=2 aks-keybag=1 log-reserve=1024 "
+                      "build-tag=mj keep-jobs=1 aks-user-notfound=0", render(args))
+        for bad in (" aks-user-notfound=1", " log=1", " data-reset=1", " log-sys=1"):
+            with self.assertRaises(ValueError):
+                render(args + bad)
+        for required in ("log=1", "aks-keybag=1"):
+            with self.assertRaises(ValueError):
+                render(args.replace(required, ""))
+
     def test_reopen_policy(self):
         args = "sheng-os=73 data-persist=2"
         text = (
