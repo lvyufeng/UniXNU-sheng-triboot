@@ -1,0 +1,14 @@
+--- a/scripts/build-gop-legacy-display-27.py
++++ b/scripts/build-gop-legacy-display-27.py
+@@ -765,4 +765,11 @@
+ usb_pure = {i for i, (t, _) in enumerate(usb_slots) if t == PURE_TARGET}
+ USB = DEVICE / 'drivers/QcomDwc3'
++if MACOS and BUILD == '26C5035r' and os.environ.get('SHENG_MACOS_NCM_DIR'):
++    import hashlib
++    USB = Path(os.environ['SHENG_MACOS_NCM_DIR']).resolve(strict=True)
++    require(USB != (DEVICE / 'drivers/QcomDwc3').resolve(), 'use an isolated macOS NCM checkout')
++    digest = hashlib.sha256((USB / 'QcomDwc3.cpp').read_bytes()).hexdigest()
++    require(digest == '9a2cadff1e82727fb5bb3093d2dc8443dcca5ddc704d8015e69b63668a7c4132',
++            'unexpected macOS NCM source')
+ require((USB / 'QcomDwc3.cpp').exists(), 'QcomDwc3 module directory')
+ USB_OUT = board_dir / 'qcom-dwc3'

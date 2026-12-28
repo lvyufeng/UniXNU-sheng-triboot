@@ -72,3 +72,17 @@ desktop account on the macOS target. It skips an existing Photos instance.
 It asks only its newly opened background instance to quit normally.
 It does not force termination. A visible prompt or an app that remains
 active needs separate inspection. No account or gallery reset is involved.
+
+## mk and ml
+
+[Wired SSH](USB.md) worked on ml. The tablet used macOS Remote Login over
+USB Ethernet and kept its Wi-Fi service. The power guard accepts both builds.
+
+The ml bezel experiment follows [sheng PR 302](https://github.com/UniXNU/UniXNU-sheng/pull/302).
+Apply sheng-macos-unobstructed.patch to the baseline, then sheng-macos-bezel.patch.
+It removes the two camera housing and rounded display attributes and sets
+artwork-device-subtype to zero. On mk the main screen reported a top inset
+of 41 points and a 59-point gap between the menu areas. On both ml boots
+the top inset and auxiliary widths were zero at the same 1524 by 1016 points.
+Visual confirmation and rotated full-screen behavior are still pending.
+The Photos hang remains open.

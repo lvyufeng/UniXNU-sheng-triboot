@@ -1,0 +1,21 @@
+--- a/board.toml
++++ b/board.toml
+@@ -351,8 +351,7 @@
+
+ # LCD with the camera in the bezel. Request a full rectangular desktop.
+ ["os_overrides"."macos-27.3-26C5035r"."adt"."product"."u32"]
+-"partially-occluded-display" = 0
+-"has-round-cornered-mac-display" = 0
++"artwork-device-subtype" = 0
+ "oled-display" = 0
+ "supports-burnin-mitigation" = 0
+
+@@ -402,6 +401,8 @@
+
+ ["os_overrides"."macos-27.3-26C5035r"]
+ "remove" = [
++  "adt.product.u32.partially-occluded-display",
++  "adt.product.u32.has-round-cornered-mac-display",
+   "payload.skip_setup_tool",
+   "payload.runtime.wallpapers",
+   "payload.runtime.wifi_launchd_cache",

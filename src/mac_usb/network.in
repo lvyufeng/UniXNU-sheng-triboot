@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: BSD-2-Clause-Patent
+[Match]
+Path=@USB_PATH@
+Driver=cdc_ncm
+Property=ID_VENDOR_ID=05ac ID_MODEL_ID=1905
+
+[Link]
+RequiredForOnline=no
+
+[Network]
+DHCP=no
+IPv6AcceptRA=no
+LinkLocalAddressing=ipv6
+LLMNR=no
+MulticastDNS=no

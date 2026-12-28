@@ -68,14 +68,40 @@ class Panel(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_panel(old, screen(b"b", {**off, key: struct.pack("<I", 1)}), "mc")
 
+    def test_bezel_without_cutout(self):
+        def display(new, **extra):
+            model = b"Mac16,10" if new else b"Mac17,11"
+            name = (b"Mac mini (M4, 2024)" if new
+                    else b"MacBook Pro (14-inch PROLED XDR Display)")
+            flags = dict.fromkeys(LCD_FLAGS[2:] if new else LCD_FLAGS,
+                                  struct.pack("<I", int(not new)))
+            fields = {
+                **flags, "artwork-device-subtype": struct.pack("<I", 0 if new else 1986),
+                "product-description": name + bytes(1), "product-name": name + bytes(1),
+                "sub-product-type": model + bytes(1), "fdr-product-type": model + bytes(1),
+                "unique-model": (b"J773gAP" if new else b"K114cAP") + bytes(1),
+            }
+            return node("device-tree", {"model": model + bytes(1)},
+                        node("chosen", {"random-seed": (b"b" if new else b"a") * 256}),
+                        node("product", {**fields, **extra}))
+        check_panel(display(False), display(True), "ml")
+        for key in LCD_FLAGS[:2]:
+            with self.assertRaises(ValueError):
+                check_panel(display(False), display(True, **{key: bytes(4)}), "ml")
+        with self.assertRaises(ValueError):
+            check_panel(display(False), display(True, **{
+                "artwork-device-subtype": struct.pack("<I", 1986)}), "ml")
+
     def test_mj_user_state(self):
         args = "sheng-os=73 data-persist=2 aks-keybag=1 log=1 log-reserve=1024"
-        def render(base):
+        def render(base, tag="mj"):
             text = ('[boot]\ndefault="macos"\ntimeout=8\n[[entry]]\nid="macos"\n'
                     'args="' + base + ' build-tag=m9 log-sys=1"\n')
-            return menu_text(text, "mj", base)
+            return menu_text(text, tag, base)
         self.assertIn("data-persist=2 aks-keybag=1 log-reserve=1024 "
                       "build-tag=mj keep-jobs=1 aks-user-notfound=0", render(args))
+        for tag in ("mk", "ml"):
+            self.assertEqual(render(args, tag), render(args).replace("build-tag=mj", "build-tag=" + tag))
         for bad in (" aks-user-notfound=1", " log=1", " data-reset=1", " log-sys=1"):
             with self.assertRaises(ValueError):
                 render(args + bad)

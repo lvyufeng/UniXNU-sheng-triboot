@@ -1,0 +1,13 @@
+--- a/QcomDwc3.cpp
++++ b/QcomDwc3.cpp
+@@ -1776,7 +1776,9 @@
+         nub->setDeviceMemory(ranges);
+         nub->setName("usb-drd0");
+         nub->setProperty("bus-number", zero);
+-        nub->setProperty("configuration-string", (void *)"standardMuxOnly", 16);
++        // Lab macOS profile. Request only the system CDC-NCM interfaces.
++        static const char config[] = "ncmBringup";
++        nub->setProperty("configuration-string", (void *)config, sizeof(config));
+         // snps,dis-u1-entry-quirk, snps,dis-u2-entry-quirk.
+         nub->setProperty("u1-init-disable", true);
+         nub->setProperty("u2-init-disable", true);
