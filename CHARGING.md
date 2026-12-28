@@ -62,3 +62,35 @@ unchanged. The combined interval lost 16 mAh. That is not an isolated
 measurement of sleep current. The post-wake reading was -1317 mA and
 display standby later reduced net discharge to -151 mA. For finer timing,
 start the watcher locally before sleep instead of waiting for Wi-Fi.
+
+## Optional low-battery return to Android
+
+For temporary macOS boots m9 through mj on this layout, a normal restart
+boots stock Android. Verify that path first. Do not install this policy
+if your boot menu automatically selects macOS after restart. Check the
+fallback again before adding future build tags.
+
+Run `sh macos/install.sh` on the tablet as the logged-in desktop user.
+This installs a per-user LaunchAgent and two small files under
+`~/Library/Application Support/ShengPower`. No credentials or administrator
+service are used. The agent starts on GUI login and samples once a minute
+while awake. It does not wake a sleeping tablet.
+
+At 15% or less and negative net current, the first valid reading requests
+a notification. A second fresh reading in the same session, 30 to 210 seconds
+later, requests an ordinary restart through System Events. A weak computer
+port can qualify. A positive or zero net reading cancels the pending restart.
+A blocked restart has a ten-minute cooldown. Save work on the first alert.
+Applications can block logout. A connected power source is still required to
+charge in Android. This agent does not run in iPadOS, Android or recovery.
+
+Read the last decision and stop the agent with the following commands.
+Remove the second line if you only need to check the current state.
+
+```sh
+cat "$HOME/Library/Application Support/ShengPower/status"
+launchctl bootout "gui/$(id -u)/org.unixnu.sheng.return-to-android"
+```
+
+For permanent removal, move the plist out of `~/Library/LaunchAgents`
+after bootout, then move the ShengPower folder out of Application Support.

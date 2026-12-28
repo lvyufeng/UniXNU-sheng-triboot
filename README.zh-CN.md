@@ -18,3 +18,5 @@ T8 组合包只完成离线模拟，尚未验证实体按键、充电开机和�
 [英文说明](README.md) 给出了 Wi-Fi 补丁的基准提交和单独验证方法。显示实验补丁需要分别评估。
 
 [充电诊断](CHARGING.md) 记录了电脑 USB 口的实测数据。执行 `ssh TABLET_ALIAS 'sh -s' < scripts/charge-status.sh` 可对比输入功率与电池净电流。请将 TABLET_ALIAS 换成已配置的 SSH 主机别名。
+
+[低电量回安卓](CHARGING.md#optional-low-battery-return-to-android) 适用于 m9 至 mj 临时启动、正常重启会进入安卓的 macOS 测试机。登录桌面后每分钟检查一次。电量不超过 15% 且连续两次仍在放电时，请求正常重启。请在首次低电量通知时保存工作。休眠期间不会主动唤醒平板。
