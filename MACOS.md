@@ -35,3 +35,23 @@ connection. The script samples the current user's processes and prints
 only known wait indicators. It does not open a library or print stack traces.
 An absent process or unavailable sample does not mean success. Verify that
 the main window responds and the app quits normally before reporting a fix.
+
+## Optional automatic login on a lab tablet
+
+Anyone who starts macOS can use the selected account. Leave automatic login
+off for shared devices or accounts with personal data. The image and menu
+do not enable it. This is a per-installation setting on the macOS Data volume.
+Use [Users & Groups](https://support.apple.com/102316) on the tablet.
+Do not disable FileVault to run this test.
+
+Check the setting on the tablet with `sysadminctl -autologin status`.
+On mi, a plain SSH context could not reach SessionAgent and reported
+error 22. A loginwindow preference alone did not prove success. Running
+the system utility in the active graphical user's launchd context succeeded.
+Keep passwords out of command arguments, scripts and build artifacts.
+After a restart, verify the console owner and Finder before interacting
+with the login screen. This check does not change wake authentication,
+SSH authentication or boot menu selection.
+
+On the second mi boot the console owner matched the selected account,
+Finder and Dock were running, and SSH was available over Wi-Fi.
