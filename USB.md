@@ -85,7 +85,11 @@ after a normal macOS restart, Android staging and a second RAM boot.
 `ssh sheng-usb 'echo "$SSH_CONNECTION"'` showed both endpoints scoped to en1.
 An 8 MiB random file uploaded and downloaded by SCP matched SHA-256 on the
 tablet and the original bytes on the host. The USB bus negotiated 480 Mb/s.
-Sleep, sustained throughput, other cables and SuperSpeed remain unverified.
+After 828 seconds of idle sleep on ml, the power key woke the same session.
+The USB link disappeared during sleep. USB re-enumerated after wake and a
+new SSH connection succeeded before Wi-Fi rejoined. The driver did not
+keep the previous SSH session alive. Repeated cycles, lid wake, sustained
+throughput, other cables and SuperSpeed remain unverified.
 The computer port still supplied less than the awake tablet consumed.
 
 Run a live check from the repository with your SSH profile.

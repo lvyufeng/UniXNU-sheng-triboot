@@ -36,6 +36,12 @@ only known wait indicators. It does not open a library or print stack traces.
 An absent process or unavailable sample does not mean success. Verify that
 the main window responds and the app quits normally before reporting a fix.
 
+Run `ssh TABLET_ALIAS 'sh -s' < scripts/photos-errors.sh` for aggregate
+error counts from the last three minutes. The script prints no log text.
+Use the same time window relative to login when comparing runs. The
+three-minute window can span a restart. A quiet window or unavailable
+log cannot confirm a repair.
+
 ## Optional automatic login on a lab tablet
 
 Anyone who starts macOS can use the selected account. Leave automatic login
@@ -89,8 +95,13 @@ The Photos hang remains open.
 
 ## mm diagnostic image
 
-This is a host-tested experiment. It has no confirmed device result. The ml
-tablet reached the GUI, but Photos waited for the system library URL and
+The mm RAM boot reached Finder and USB SSH. At the locked desktop the
+device lock flag was set, the user entry count was zero, and the pending
+and legacy slot flags were clear. The bookmark service reported -25308.
+A successful interactive login still needs a fresh comparison. Do not
+infer a specific password error from these counters.
+
+On ml, Photos waited for the system library URL and
 ScopedBookmarkAgent retried key migration every 60 seconds. The same error
 recurred after a fresh agent started. securityd reported a login validation
 failure and secd reported -25308 for class 11 on the data protection keychain.
