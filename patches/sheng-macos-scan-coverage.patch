@@ -1,0 +1,107 @@
+--- a/package/WifiNet.cpp
++++ b/package/WifiNet.cpp
+@@ -806,11 +806,22 @@
+       const sheng_wifi_link link = st.state == NW_STA_UP ? ShengWifiLinkUp : st.state >= NW_STA_AUTH ? ShengWifiLinkJoining : ShengWifiLinkNone;
+       const uint32_t psMode = effective_power_save();
+-      const bool psThrottle = link == ShengWifiLinkUp && nw_wifi_bss_count() > 0 &&
+-                              (psMode == 1u || psMode == 2u || sheng_power_read_mode() == SHENG_PM_LOW_POWER) &&
++      const bool saving = psMode == 1u || psMode == 2u || sheng_power_read_mode() == SHENG_PM_LOW_POWER;
++      const bool held = nw_wifi_bss_count() > 0;
++#if SHENG_WIFI_ETHERNET
++      // airportd asks in batches. Only completed wildcard scans cover their actual channels.
++      const bool useCache = !sheng_wifi_scan_on_air_window(&gAir, link, now - gLinkUpMs, held, mhz, frequencies, now,
++                                                          saving ? SHENG_WIFI_PS_RESCAN_MS : SHENG_WIFI_RESCAN_MS);
++      const bool settled = link == ShengWifiLinkUp && now - gLinkUpMs >= SHENG_WIFI_LINK_SETTLE_MS;
++      const uint32_t cacheDelayMs = settled ? 500u : 2000u;
++#else
++      const bool psThrottle = link == ShengWifiLinkUp && held && saving &&
+                               gLastPsScanMs != 0u && now >= gLastPsScanMs && (now - gLastPsScanMs) < 60000u;
+-      if (psThrottle || !sheng_wifi_scan_on_air(&gAir, link, now - gLinkUpMs, nw_wifi_bss_count() > 0, mhz, frequencies, now)) {
++      const bool useCache = psThrottle || !sheng_wifi_scan_on_air(&gAir, link, now - gLinkUpMs, held, mhz, frequencies, now);
++      const uint32_t cacheDelayMs = 2000u;
++#endif
++      if (useCache) {
+         if (!gCachedScan) gCachedScan = thread_call_allocate(cached_scan_done, nullptr);
+         static unsigned answered; if (++answered <= 8 || answered % 64 == 0) log(6, "wifi-net: scan %u while joined: answered from the cache", answered);
+-        gScanning = 1; gScanCursor = 0; gResultsShown = 24; uint64_t at; clock_interval_to_deadline(2000, kMillisecondScale, &at); thread_call_enter_delayed(gCachedScan, at); return 0; }
++        gScanning = 1; gScanCursor = 0; gResultsShown = 24; uint64_t at; clock_interval_to_deadline(cacheDelayMs, kMillisecondScale, &at); thread_call_enter_delayed(gCachedScan, at); return 0; }
+       // (a request that meets a scan under way is merged into it by the module, and its own channels may not be visited)
+       const bool merged = __atomic_load_n(&gScanning, __ATOMIC_ACQUIRE) != 0;
+--- a/package/WifiScanPolicy.h
++++ b/package/WifiScanPolicy.h
+@@ -21,4 +21,6 @@
+ #define SHENG_WIFI_LINK_SETTLE_MS 15000u
+ #define SHENG_WIFI_RESCAN_MS 20000u
++// Leave time to refresh a sleeping radio before the 60 s held-result cutoff.
++#define SHENG_WIFI_PS_RESCAN_MS 45000u
+ #define SHENG_WIFI_AIR_CHANNELS 64u
+
+@@ -54,24 +56,30 @@
+ }
+
+-static inline bool sheng_wifi_air_recent(uint64_t at_ms, uint64_t now_ms)
++static inline bool sheng_wifi_air_recent(uint64_t at_ms, uint64_t now_ms, uint32_t window_ms)
+ {
+-    return at_ms && now_ms >= at_ms && now_ms - at_ms < SHENG_WIFI_RESCAN_MS;
++    return at_ms && now_ms >= at_ms && now_ms - at_ms < window_ms;
+ }
+
+ // Whether a scan request goes on the air. link_ms: how long the link has been up; held: there are held networks to answer with;
+ // mhz, count: the channels asked for (count 0: every channel).
+-static inline bool sheng_wifi_scan_on_air(const struct sheng_wifi_air *air, enum sheng_wifi_link link, uint64_t link_ms, bool held,
+-                                          const uint32_t *mhz, size_t count, uint64_t now_ms)
++static inline bool sheng_wifi_scan_on_air_window(const struct sheng_wifi_air *air, enum sheng_wifi_link link, uint64_t link_ms, bool held,
++                                          const uint32_t *mhz, size_t count, uint64_t now_ms, uint32_t window_ms)
+ {
+     if (link == ShengWifiLinkNone || !held) return true;
+     if (link == ShengWifiLinkJoining || link_ms < SHENG_WIFI_LINK_SETTLE_MS) return false;
+-    if (sheng_wifi_air_recent(air->every_ms, now_ms)) return false;
++    if (sheng_wifi_air_recent(air->every_ms, now_ms, window_ms)) return false;
+     if (!count) return true;
+     for (size_t i = 0; i < count; ++i) {
+         size_t slot = 0;
+         while (slot < SHENG_WIFI_AIR_CHANNELS && air->mhz[slot] != mhz[i]) ++slot;
+-        if (slot == SHENG_WIFI_AIR_CHANNELS || !sheng_wifi_air_recent(air->at_ms[slot], now_ms)) return true;
++        if (slot == SHENG_WIFI_AIR_CHANNELS || !sheng_wifi_air_recent(air->at_ms[slot], now_ms, window_ms)) return true;
+     }
+     return false;
+ }
++
++static inline bool sheng_wifi_scan_on_air(const struct sheng_wifi_air *air, enum sheng_wifi_link link, uint64_t link_ms, bool held,
++                                          const uint32_t *mhz, size_t count, uint64_t now_ms)
++{
++    return sheng_wifi_scan_on_air_window(air, link, link_ms, held, mhz, count, now_ms, SHENG_WIFI_RESCAN_MS);
++}
+ #endif
+--- a/package/tests/wifi_scan_policy_host.c
++++ b/package/tests/wifi_scan_policy_host.c
+@@ -102,6 +102,29 @@
+ }
+
++static void power_saving_respects_channel_coverage(void)
++{
++    struct sheng_wifi_air air = {0};
++    const uint64_t settled = SHENG_WIFI_LINK_SETTLE_MS, t = 90000;
++    const uint32_t interval = SHENG_WIFI_PS_RESCAN_MS;
++    CHECK(interval > SHENG_WIFI_RESCAN_MS && interval < SHENG_WIFI_HELD_MS);
++    sheng_wifi_air_mark(&air, low, COUNT(low), t);
++    CHECK(sheng_wifi_scan_on_air_window(&air, ShengWifiLinkUp, settled, true, high, COUNT(high), t + 1, interval));
++    CHECK(sheng_wifi_scan_on_air_window(&air, ShengWifiLinkUp, settled, true, NULL, 0, t + 2, interval));
++    CHECK(!sheng_wifi_scan_on_air_window(&air, ShengWifiLinkUp, settled, true, low, COUNT(low), t + interval - 1, interval));
++    CHECK(sheng_wifi_scan_on_air_window(&air, ShengWifiLinkUp, settled, true, low, COUNT(low), t + interval, interval));
++    CHECK(!sheng_wifi_scan_on_air_window(&air, ShengWifiLinkJoining, 0, true, high, COUNT(high), t + 5, interval));
++    CHECK(!sheng_wifi_scan_on_air_window(&air, ShengWifiLinkUp, settled - 1, true, high, COUNT(high), t + 6, interval));
++    sheng_wifi_air_mark(&air, high, COUNT(high), t + interval);
++    CHECK(sheng_wifi_scan_on_air_window(&air, ShengWifiLinkUp, settled, true, low, COUNT(low), t + interval + 1, interval));
++    sheng_wifi_air_mark(&air, NULL, 0, t + interval);
++    CHECK(!sheng_wifi_scan_on_air_window(&air, ShengWifiLinkUp, settled, true, low, COUNT(low), t + interval + 1, interval));
++    CHECK(sheng_wifi_scan_on_air_window(&air, ShengWifiLinkNone, 0, true, low, COUNT(low), t + interval + 1, interval));
++    CHECK(sheng_wifi_scan_on_air_window(&air, ShengWifiLinkUp, settled, false, low, COUNT(low), t + interval + 1, interval));
++    CHECK(sheng_wifi_scan_on_air_window(&air, ShengWifiLinkUp, settled, true, high, COUNT(high), t - 1, interval));
++}
++
+ int main(void)
+ {
++    power_saving_respects_channel_coverage();
+     a_network_long_unheard_is_not_handed_out();
+     without_a_link_every_scan_goes_on_the_air();

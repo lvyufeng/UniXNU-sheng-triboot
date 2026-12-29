@@ -91,7 +91,7 @@ artwork-device-subtype to zero. On mk the main screen reported a top inset
 of 41 points and a 59-point gap between the menu areas. On both ml boots
 the top inset and auxiliary widths were zero at the same 1524 by 1016 points.
 Visual confirmation and rotated full-screen behavior are still pending.
-The Photos hang remains open.
+The Photos hang was still present in this trial.
 
 ## mm diagnostic image
 
@@ -228,3 +228,28 @@ A separate sample found the bookmark agent still waiting while Photos was absent
 This does not establish library corruption. The next comparison uses
 [Apple’s empty-library test](https://support.apple.com/en-ca/108793).
 Keep the original system library selected for system services.
+
+### Subsequent observations
+
+After the long startup stall on mo, the operator reported that Photos
+opened normally on the original account. A later sample no longer showed
+the main-thread library wait or the bookmark migration wait. The test
+account had no active desktop. There is no evidence that the account change
+caused recovery. Photos was also running after the first mp restart and
+showed neither wait in one sample. The initial cause remains open.
+
+## mp Wi-Fi scan trial
+
+Use the mo inputs with the [scan coverage patch and tests](src/mac_wifi/README.md#mp-channel-coverage).
+The kernel component list stayed unchanged. The first RAM boot reached
+Finder and associated on 5745 MHz. The power-saving comparison refreshed
+both channel batches. During an immediate repeat the hardware scan counter
+stayed at 7. The driver retained the new-link guard interval.
+
+With wired SSH connected, switching the tablet radio off and on restored
+an active interface with an IPv4 address in about one second. A wireless
+session then confirmed channel 149. In a separate 45-second WFI cycle the
+host measured a 45.33-second USB gap. The timer cleared, full wake completed
+on user activity, and the driver recorded one join and zero authentication
+timeouts after the radio came back. Both SSH paths reached the original boot.
+The Photos process stayed open during this test.

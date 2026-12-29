@@ -24,3 +24,50 @@ SSH override alone cannot establish reachability. A timeout while the
 device is asleep does not establish a failed reconnect. Wait for a known
 physical wake before measuring the reconnect delay. Avoid continuous
 polling during the sleep interval.
+
+## mp channel coverage
+
+Apply `patches/sheng-macos-scan-coverage.patch` to the mo board package.
+The radio and regulatory inputs stay the same. The change affects the macOS
+Apple80211 scan path. Only completed, untargeted scans count as coverage of
+the channels they visited. A sweep with no channel filter covers all bands.
+A request containing an unseen channel can go to the radio even if another
+batch just completed. Power saving uses a 45-second window. Normal mode
+retains 20 seconds. Results older than 60 seconds are still filtered out.
+
+During authentication and the first 15 seconds of a new link the board
+retains its channel and the 2-second cache reply delay. A stable link
+uses 500 ms for each cached reply. One CoreWLAN call can issue multiple
+requests. The macOS change does not alter iPadOS throttling.
+
+Run the sheng host checks with the pinned Ath12kWifi headers and package.
+
+```sh
+export ATH12K_INCLUDE="$ATH12K_WIFI_DIR/include"
+for check in scan-policy scan scan-result link awdl
+do
+  python3 -B "scripts/check-wifi-$check-host.py" || exit 1
+done
+```
+
+### Device comparison
+
+On each build, leave the radio idle for at least 60 seconds after a join.
+Use the same saved networks, order, interface and power mode. Request the
+2.4 GHz profile, then 5 GHz, then all channels. Wait three seconds between
+queries. Record CoreWLAN elapsed time and the cumulative driver scan count
+after each query. Repeat promptly to check cache hits. Keep a wired session
+available for link verification.
+
+| macOS 27.3, power saving | Start | After 2.4 GHz | After 5 GHz | After all | Query times in seconds |
+| --- | ---: | ---: | ---: | ---: | --- |
+| mo | 16 | 17 | 17 | 17 | 3, 4, 4 |
+| mp | 1 | 3 | 5 | 7 | 1, 1, 1 |
+| mp, immediate repeat | 7 | 7 | 7 | 7 | 1, 1, 1 |
+
+Time readings have one-second resolution. The tablet stayed on channel 149.
+Both builds found the saved 5 GHz network. The old driver served the second
+batch without a new radio scan. The mp full sweep reported 13 results in the 5 GHz band.
+The immediate repeat returned the same count. Network counts
+vary over time. This test addresses incomplete refresh and delay. It does
+not establish range, roaming, throughput or compatibility with other APs.
