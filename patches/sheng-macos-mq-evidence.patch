@@ -1,0 +1,26 @@
+--- a/porting.toml
++++ b/porting.toml
+@@ -1586,4 +1586,11 @@
+
+ [[area.evidence]]
++kind = "host"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/c9fac728b2d8dd0ff0155b800c9bcfe2d3ef3dd0/CHARGING.md#mq-weak-usb-trial"
++revision = "c9fac728b2d8dd0ff0155b800c9bcfe2d3ef3dd0"
++command = "./scripts/check.sh \"$BOARD\""
++result = "On mq a settled 5745 MHz link replay issued four scans for 36 wildcard requests under sustained USB drain and nine under the normal policy. The scan policy suite passed 116 checks. Device scan counts and energy impact are pending."
++
++[[area.evidence]]
+ kind = "device"
+ reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/d9fb5abbc7f4493b1233c71a3a29af8ee949b287/src/mac_wifi/README.md#mp-channel-coverage"
+@@ -1811,4 +1818,11 @@
+
+ [[area.evidence]]
++kind = "host"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/c9fac728b2d8dd0ff0155b800c9bcfe2d3ef3dd0/CHARGING.md#mq-weak-usb-trial"
++revision = "c9fac728b2d8dd0ff0155b800c9bcfe2d3ef3dd0"
++command = "python3 -B scripts/check-battery-host.py"
++result = "The mq battery tests passed 16784 checks and 25 publication checks. The driver preserves mAh units at 100, 99 and 0 mAh and reports the 10% and 2% flags on a draining standard USB port. The macOS kernel and RAM menu built. Current and wake measurements are pending."
++
++[[area.evidence]]
+ kind = "device"
+ reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/d9fb5abbc7f4493b1233c71a3a29af8ee949b287/MACOS.md#mp-wi-fi-scan-trial"

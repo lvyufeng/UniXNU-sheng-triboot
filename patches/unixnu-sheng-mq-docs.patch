@@ -1,0 +1,30 @@
+--- a/docs/porting/power.md
++++ b/docs/porting/power.md
+@@ -94,4 +94,14 @@
+ protocol, limits and thermal policy.
+
++### Low battery on a PC data port {#sheng-weak-usb}
++
++The [sheng mq host trial](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/c9fac728b2d8dd0ff0155b800c9bcfe2d3ef3dd0/CHARGING.md#mq-weak-usb-trial) checks the sign of the battery current
++while USB remains attached. If a standard data port leaves more than
++50 mA of net drain, the driver can report the 10% and 2% flags. It
++derives the gauge unit from full capacity so a low reading keeps the
++same unit. After two weak-port readings, macOS can reuse recently
++scanned channels for 45 seconds on unnamed requests. Device power
++measurements are pending.
++
+ ### PD, PPS, MiPPS and `smart_chg` bypass on sheng {#sheng-charging}
+
+--- a/docs/zh/porting/power.md
++++ b/docs/zh/porting/power.md
+@@ -143,3 +143,10 @@
+ 主机控制的充电器需要独立的控制协议、限值和温控策略。
+
++### 电脑数据口供电时的低电量告警 {#sheng-weak-usb}
++
++[sheng mq 主机测试](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/c9fac728b2d8dd0ff0155b800c9bcfe2d3ef3dd0/CHARGING.md#mq-weak-usb-trial)同时检查 USB 连接状态和电池净电流。
++连接标准数据口时，如果电池仍在净放电且超过 50 mA，驱动会在 10% 和 2% 上报低电量和严重低电量。
++电量计按满电量程确定单位，避免接近耗尽时读数突变。连续两次测到弱供电后，
++macOS 可在 45 秒内复用已扫描信道的结果，仅限未指定网络的查询。实际功耗待实机测量。
++
+ ### sheng 的 PD、PPS 和 MiPPS {#sheng-charging}
