@@ -102,6 +102,15 @@ Apply [the board patch](patches/sheng-macos-weak-usb.patch) after the
 [mp scan changes](src/mac_wifi/README.md#mp-channel-coverage). It leaves
 current limits, charge control, temperature thresholds and USB roles alone.
 
+For the host tests on UniXNU-sheng at `57c1065`, apply these patches from
+this repository in the following order. Set `TRIBOOT` to its absolute path.
+
+```sh
+for name in wifi-ready wifi-sleep scan-coverage weak-usb; do
+  git -C "$BOARD" apply "$TRIBOOT/patches/sheng-macos-$name.patch" || exit 1
+done
+```
+
 ### Battery reporting
 
 The old code selected the gauge units from remaining capacity. A pair of

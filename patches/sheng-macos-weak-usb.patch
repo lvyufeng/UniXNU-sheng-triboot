@@ -8,8 +8,7 @@
 +#endif
 
  extern "C" void sheng_touch_charger_changed(int) __attribute__((weak_import));
-@@ -172,4 +175,11 @@
-     uint32_t dpSwapSentGen = 0, dpSwapRetries = 0;
+@@ -173,3 +176,10 @@
  #if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
 +    uint64_t weakUsbMs = 0;
 +    void updateWeakUsb(bool weak) {
