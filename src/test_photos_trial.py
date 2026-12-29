@@ -11,6 +11,12 @@ id() { echo 501; }
 uname() { echo Darwin; }
 stat() { echo 501; }
 sysctl() { echo sheng-os=73; }
+ioreg() {
+    [ "$SESSION" != missing ] || return 0
+    echo '"IOConsoleUsers"=({"kCGSSessionOnConsoleKey"=Yes})'
+    [ "$SESSION" != locked ] || echo '"CGSSessionScreenIsLocked"=Yes'
+    [ "$SESSION" != failed ]
+}
 pgrep() { [ "$1" = "-u" ]; }
 open() { printf '%s\\n' "$@"; exit 0; }
 exit_if_missing_open() { exit 8; }
@@ -18,14 +24,23 @@ exit_if_missing_open() { exit 8; }
 
 
 class LibraryLaunch(unittest.TestCase):
-    def probe(self, home, mode):
+    def probe(self, home, mode, session="unlocked"):
         # Stop before any real process sampling or attempts to quit.
         source, _ = SCRIPT.read_text().split("\nsleep 12\n", 1)
         return subprocess.run(
             ["/bin/sh", "-c", STUBS + source + "\nexit_if_missing_open"],
-            env={"HOME": str(home), "SHENG_PHOTOS_OPEN": mode},
+            env={"HOME": str(home), "SHENG_PHOTOS_OPEN": mode, "SESSION": session},
             capture_output=True, text=True,
         )
+
+    def test_session_required(self):
+        with tempfile.TemporaryDirectory() as home:
+            for state in ("locked", "missing", "failed"):
+                with self.subTest(state=state):
+                    run = self.probe(home, "default", state)
+                    self.assertEqual(run.returncode, 2)
+                    self.assertIn("skipping Photos", run.stdout)
+                    self.assertNotIn("IOConsoleUsers", run.stdout + run.stderr)
 
     def test_standard_only(self):
         with tempfile.TemporaryDirectory() as home:

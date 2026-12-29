@@ -110,4 +110,8 @@ count increased, the boot time stayed constant, and the timer returned
 to zero. A new wired SSH session reached the background wake. A two-second
 `caffeinate -u` request promoted it to full wake. The screen lock remained
 active. The timer has no role in a normal unarmed power-key wake.
-See [the radio comparison](MACOS.md#mn-and-mo) for wireless results.
+On mn a separate unarmed sleep lasted over eight hours. The host
+observed USB disconnect and return about 31,219 seconds apart. After a
+power-key wake, wired and wireless SSH both reached the same boot. The
+mo image repeated the 45-second timed test with its default radio policy.
+See [the radio comparison](MACOS.md#mn-and-mo) for the exact scope.

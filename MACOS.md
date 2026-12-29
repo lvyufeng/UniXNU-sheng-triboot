@@ -167,14 +167,31 @@ A single 45-second timer woke the same boot. USB returned during DarkWake.
 After a wired user-activity request, the full-wake count advanced. One
 radio off/on pair was followed by one successful association and no
 authentication timeout. A second SSH connection over Wi-Fi confirmed
-the same boot time and entry count. This was one WFI cycle. It does not
-isolate the effect of the radio policy from the choice of sleep state.
+the same boot time and entry count.
+
+A second sleep on the same mn boot used the default platform wait and
+no timer. The power log recorded 8 h 40 min 30 s between sleep and wake.
+One press of the power key restored the display. The operator unlocked
+the desktop. A fresh wired login and a separate wireless login reported
+the original boot second, two platform entries, one power-key wake and
+two completed resumes. No radio cycle or manual network selection was
+needed after wake. The Wi-Fi log had rotated, so this test cannot give
+an association count. The tablet stayed on a PC USB port. The reported
+battery level moved from 58% before sleep to 55% after unlock. This was
+one connected trial. It cannot predict battery life without USB power.
 
 For mo, also apply `patches/sheng-macos-wifi-sleep.patch`. On macOS the
 board defaults to level 1. It leaves a disabled radio off and skips
 MHI M3. Other targets retain level 0. To restore level 0 for this boot,
-run `sudo sysctl kern.unixnu_wifi_sleep_off=0` while awake. The image passed
-host tests, kernel build, payload checks and staging. Boot is unverified.
+run `sudo sysctl kern.unixnu_wifi_sleep_off=0` while awake.
+
+The mo RAM boot reached Finder, USB SSH and Wi-Fi. The initial radio
+policy was 1 without any runtime write. In one 45-second WFI trial,
+the USB host measured a 45.33-second gap. Wired SSH returned in DarkWake.
+Following a user-activity request the resume count advanced, and the
+radio log showed one successful join and no authentication timeout.
+Wireless SSH reached the same boot. The low-battery agent also ran.
+A long unarmed sleep on mo, lid wake and 5 GHz reliability remain open.
 
 Run the following on the host with the patched board checkout.
 
@@ -193,8 +210,21 @@ if the latest sleep had no radio transition. Verify a new connection.
 
 Run `scripts/photos-remote.sh TABLET_ALIAS existing` only on a test desktop
 with a single standard library. This asks Launch Services to open that
-library directly. It skips an existing app, multiple visible libraries
+library directly. It skips a locked or unavailable desktop, an existing app, multiple visible libraries
 under Pictures, a missing default library and symlinks at either path.
 A launch can update normal app state. The script never creates, removes
-or repairs a library. This path still needs testing on the tablet.
-Do not infer success from an accepted open request.
+or repairs a library.
+
+On the unlocked mn desktop, opening the existing library explicitly
+still left the Photos main thread waiting for the system library URL.
+Samples during startup and again after more than a minute also found
+ScopedBookmarkAgent in key migration. A normal quit request did not
+close the test instance. Only that test instance was force-quit before reboot.
+
+On mo, before launching Photos, one three-minute window reported two
+bookmark migration retries, one protected read failure and one login
+validation failure. The screen was locked when this window ended.
+A separate sample found the bookmark agent still waiting while Photos was absent.
+This does not establish library corruption. The next comparison uses
+[Apple’s empty-library test](https://support.apple.com/en-ca/108793).
+Keep the original system library selected for system services.

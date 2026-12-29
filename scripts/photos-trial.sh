@@ -14,6 +14,18 @@ case " $(sysctl -n kern.bootargs) " in
     *" sheng-os=73 "*) ;;
     *) echo "Not the sheng macOS profile"; exit 2 ;;
 esac
+# A locked login can still have a console owner and Finder.
+if ! {
+    ioreg -n Root -d1 -l -w0 && printf '\nEND_OF_CONSOLE\n'
+} | awk '
+    /"IOConsoleUsers"/ && /"kCGSSessionOnConsoleKey"=Yes/ {desktop=1}
+    /"CGSSessionScreenIsLocked"=Yes/ {locked=1}
+    /^END_OF_CONSOLE$/ {ok=1}
+    END {exit !(ok && desktop && !locked)}
+'; then
+    echo "Desktop locked or unavailable, skipping Photos"
+    exit 2
+fi
 if pgrep -x Photos >/dev/null; then
     echo "Photos already running, leaving it alone"
     exit 2
