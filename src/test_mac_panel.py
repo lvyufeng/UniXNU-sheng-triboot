@@ -84,7 +84,7 @@ class Panel(unittest.TestCase):
             return node("device-tree", {"model": model + bytes(1)},
                         node("chosen", {"random-seed": (b"b" if new else b"a") * 256}),
                         node("product", {**fields, **extra}))
-        for tag in ("ml", "mm", "mn", "mo", "mp"):
+        for tag in ("ml", "mm", "mn", "mo", "mp", "mq"):
             check_panel(display(False), display(True), tag)
         for key in LCD_FLAGS[:2]:
             with self.assertRaises(ValueError):
@@ -101,7 +101,7 @@ class Panel(unittest.TestCase):
             return menu_text(text, tag, base)
         self.assertIn("data-persist=2 aks-keybag=1 log-reserve=1024 "
                       "build-tag=mj keep-jobs=1 aks-user-notfound=0", render(args))
-        for tag in ("mk", "ml", "mm", "mn", "mo", "mp"):
+        for tag in ("mk", "ml", "mm", "mn", "mo", "mp", "mq"):
             self.assertEqual(render(args, tag), render(args).replace("build-tag=mj", "build-tag=" + tag))
         for bad in (" aks-user-notfound=1", " log=1", " data-reset=1", " log-sys=1"):
             with self.assertRaises(ValueError):

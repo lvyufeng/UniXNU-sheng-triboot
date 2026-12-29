@@ -1,0 +1,284 @@
+--- a/package/ShengBattery.cpp
++++ b/package/ShengBattery.cpp
+@@ -46,4 +46,7 @@
+ extern "C" volatile uint32_t sheng_gpu_busy_pm __attribute__((weak_import));
+ extern "C" {volatile int32_t sheng_battery_ac_connected = -1;}
++#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++extern "C" {volatile uint64_t sheng_weak_usb_until_ms = 0;}
++#endif
+
+ extern "C" void sheng_touch_charger_changed(int) __attribute__((weak_import));
+@@ -172,4 +175,11 @@
+     uint32_t dpSwapSentGen = 0, dpSwapRetries = 0;
+ #if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++    uint64_t weakUsbMs = 0;
++    void updateWeakUsb(bool weak) {
++        uint64_t ns = 0;
++        absolutetime_to_nanoseconds(mach_continuous_time(), &ns);
++        const uint64_t until = sheng_weak_usb_deadline(&weakUsbMs, weak, ns / 1000000);
++        __atomic_store_n(&sheng_weak_usb_until_ms, until, __ATOMIC_RELEASE);
++    }
+     int rootAcSent = -1;    // the AC state last sent to IOPMrootDomain, -1 until first known reading
+     IONotifier *sleepNotifier = nullptr;
+@@ -718,4 +728,7 @@
+             acDebounceTimer->cancelTimeout();
+         }
++#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++        updateWeakUsb(s.weak_usb && !acPendingDrop && !systemSleeping);
++#endif
+         setBatteryInstalled(s.present);
+         if (s.external_known) {
+@@ -741,5 +754,5 @@
+         setAtWarnLevel(s.warn);
+         setAtCriticalLevel(s.critical);
+-        setCurrentCapacity((unsigned)s.percent);
++        if (s.charge_known) setCurrentCapacity((unsigned)s.percent);
+         setMaxCapacity(100);
+         setVoltage((unsigned)(s.voltage_mv > 0 ? s.voltage_mv : 0));
+@@ -763,5 +776,5 @@
+         number("InstantAmperage", s.current_ma);
+         if (s.temperature_valid) number("Temperature", s.temperature);
+-        if (s.raw_mah > 0) number("AppleRawCurrentCapacity", s.raw_mah);
++        if (s.raw_known) number("AppleRawCurrentCapacity", s.raw_mah);
+         if (s.full_mah > 0) {number("AppleRawMaxCapacity", s.full_mah); number("NominalChargeCapacity", s.full_mah);}
+         if (s.design_mah > 0) number("DesignCapacity", s.design_mah);
+@@ -778,5 +791,5 @@
+             putNum("CycleCount", s.cycles > 0 ? s.cycles : 0);
+             putNum("PermanentFailureStatus", 0);
+-            putNum("StateOfCharge", s.percent);
++            if (s.charge_known) putNum("StateOfCharge", s.percent);
+             const OSSymbol *key = OSSymbol::withCString("BatteryData");
+             if (key) setPSProperty(key, bdata);
+@@ -988,4 +1001,7 @@
+                 self->lastSmartChgMode = self->lastSmartChgPct = 0;
+                 self->lastChargeFaulted = false;
++#if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
++                self->updateWeakUsb(false);
++#endif
+                 sheng_battmgr_init(&self->bm); self->bm.sdp_limit_ua = self->sdpLimit;
+                 sheng_charge_auth_init(&self->auth, self->chargeAuthEnabled ? &kChargeCrypto : nullptr);
+@@ -995,8 +1011,10 @@
+ #if defined(XNU_TARGET_OS_OSX) && XNU_TARGET_OS_OSX
+         if (__atomic_exchange_n(&self->sleepPending, 0u, __ATOMIC_ACQ_REL)) {
++            self->updateWeakUsb(false);
+             self->systemSleeping = true;
+             self->updateChargeThermalTimer(false);
+         }
+         if (__atomic_exchange_n(&self->wakePending, 0u, __ATOMIC_ACQ_REL)) {
++            self->updateWeakUsb(false);
+             self->systemSleeping = false;
+             self->lastCtMs = 0;
+--- a/package/ShengBattmgr.c
++++ b/package/ShengBattmgr.c
+@@ -623,10 +623,13 @@
+     s->status_known = HAS(BmStatus);
+     s->external = HAS(BmUsbOnline) && V(BmUsbOnline) != 0;
+-    const int gauges = HAS(BmGauge1Remaining) && HAS(BmGauge1Full) && HAS(BmGauge2Remaining) && HAS(BmGauge2Full);
++    const int gauges = HAS(BmGauge1Remaining) && HAS(BmGauge1Full) && HAS(BmGauge2Remaining) && HAS(BmGauge2Full) &&
++                       V(BmGauge1Full) > 0 && V(BmGauge2Full) > 0 && V(BmGauge1Remaining) >= 0 && V(BmGauge2Remaining) >= 0 &&
++                       (V(BmGauge1Full) > 100000) == (V(BmGauge2Full) > 100000);
+     const int64_t remaining = gauges ? (int64_t)(uint32_t)V(BmGauge1Remaining) + (uint32_t)V(BmGauge2Remaining) : 0;
+     const int64_t full = gauges ? (int64_t)(uint32_t)V(BmGauge1Full) + (uint32_t)V(BmGauge2Full) : 0;
+-    int percent = full > 0 ? (int)((remaining * 100 + full / 2) / full) : HAS(BmCapacity) ? (V(BmCapacity) + 50) / 100 : 0;
++    const int capacity = HAS(BmCapacity) && V(BmCapacity) >= 0 && V(BmCapacity) <= 10000;
++    int percent = full > 0 ? (int)((remaining * 100 + full / 2) / full) : capacity ? (V(BmCapacity) + 50) / 100 : 0;
+     s->percent = percent < 0 ? 0 : percent > 100 ? 100 : percent;
+-    s->charge_known = full > 0 || HAS(BmCapacity);
++    s->charge_known = full > 0 || capacity;
+     s->voltage_mv = HAS(BmVoltage) ? V(BmVoltage) / 1000 : 0;
+     s->current_ma = HAS(BmCurrent) ? -V(BmCurrent) / 1000 : 0;
+@@ -643,11 +646,19 @@
+     s->charging = s->external && status == 1 && !sdp_net_discharge && !bypass_holding;
+     s->fully_charged = s->external && (status == 4 || s->percent == 100);
+-    s->warn = s->present && s->external_known && !s->external && s->charge_known && s->percent <= 10;
+-    s->critical = s->present && s->external_known && !s->external && s->percent <= 2;
++    /* Keep physical power attached while reporting a draining battery to IOPM. */
++    const int on_battery = s->present && s->charge_known && s->external_known && (!s->external || sdp_net_discharge);
++    s->warn = on_battery && s->percent <= 10;
++    s->critical = on_battery && s->percent <= 2;
++    s->weak_usb = sdp_net_discharge && s->present && ((b->valid >> BmUsbOnline) & 1u) &&
++                  HAS(BmUsbAdapter) && V(BmUsbAdapter) == 1 && HAS(BmUsbLimit) &&
++                  V(BmUsbLimit) > 0 && V(BmUsbLimit) <= 500000 && !bypass_holding;
+     /* -40 to 90 C; the firmware answers a fixed out-of-range value when it has no reading */
+     s->temperature_valid = HAS(BmTemperature) && V(BmTemperature) >= -4000 && V(BmTemperature) <= 9000;
+     s->temperature = s->temperature_valid ? V(BmTemperature) : 0;
+-    s->raw_mah = gauges && remaining > 0 ? (int)(remaining > 100000 ? remaining / 1000 : remaining)
+-                                         : HAS(BmCharge) ? V(BmCharge) / 1000 : 0;
++    /* Infer the units from full scale. Remaining uAh can fall below 100000 or reach zero. */
++    const int raw_gauges = gauges && remaining <= full;
++    s->raw_known = raw_gauges || (HAS(BmCharge) && V(BmCharge) >= 0);
++    s->raw_mah = raw_gauges ? (int)(V(BmGauge1Full) > 100000 ? remaining / 1000 : remaining)
++                             : s->raw_known ? V(BmCharge) / 1000 : 0;
+     s->full_mah = HAS(BmFull) ? V(BmFull) / 1000 : 0;
+     s->design_mah = HAS(BmDesign) ? V(BmDesign) / 1000 : 0;
+--- a/package/ShengBattmgr.h
++++ b/package/ShengBattmgr.h
+@@ -114,5 +114,6 @@
+     int voltage_mv, current_ma;   /* current: positive while the battery takes charge */
+     int temperature, temperature_valid;  /* valid: a reading in the range a battery can have */
+-    int raw_mah, full_mah, design_mah, cycles;
++    int raw_mah, raw_known, full_mah, design_mah, cycles;
++    int weak_usb;                 /* fresh SDP reading, <= 500 mA input limit and net drain */
+     int time_to_empty_min, time_to_full_min;  /* -1 unknown */
+     uint32_t adapter_family;      /* kIOPSFamilyCode value, 0 when no adapter */
+@@ -123,4 +124,13 @@
+     int health_good;              /* 1 => "Good", 0 => "Check Battery" */
+ } ShengBatterySnapshot;
++
++/* One call per completed refresh. Panel-off polls are 20 s apart. Age out a stopped transport. */
++static inline uint64_t sheng_weak_usb_deadline(uint64_t *previous_ms, int weak_usb, uint64_t now_ms)
++{
++    const uint64_t previous = *previous_ms;
++    *previous_ms = weak_usb ? now_ms : 0;
++    return weak_usb && previous && now_ms > previous && now_ms - previous <= 30000 ?
++           now_ms + 30000 : 0;
++}
+
+ /* Debounces transient 1 -> 0 AC drops (e.g. MiPPS / USB-C PD contract renegotiation). 0 -> 1 and explicit UCSI disconnects take
+--- a/package/WifiNet.cpp
++++ b/package/WifiNet.cpp
+@@ -50,4 +50,5 @@
+ // ifnet of its own is made. The interface's ifnet exists once the network configuration has named it.
+ #define SHENG_WIFI_ETHERNET 1
++extern "C" volatile uint64_t sheng_weak_usb_until_ms __attribute__((weak_import));
+ extern "C" bool sheng_ethernet_wifi_attach(int (*output)(mbuf_t), int (*request)(unsigned long, void *),
+                                            int (*kernelRequest)(unsigned long, void *, void *, uint32_t));
+@@ -776,4 +777,7 @@
+       // The channels asked for go with it (WifiScan.h sheng_wifi_scan_frequencies): every band took longer than the scan is waited for.
+       uint32_t ssidLength = 0, scanType = 0, frequencies = 0, mhz[SHENG_WIFI_SCAN_FREQUENCIES]; const uint8_t *ssid = nullptr;
++#if SHENG_WIFI_ETHERNET
++      bool namedBatch = false;
++#endif
+       if (type == kScanReq) {
+         const uint32_t copied = SHENG_WIFI_SCAN_ONE_CHANNELS + SHENG_WIFI_SCAN_CHANNELS_READ * SHENG_WIFI_SCAN_CHANNEL_ENTRY;
+@@ -794,4 +798,7 @@
+         if (!bad) frequencies = sheng_wifi_scan_frequencies(out.raw, held, SHENG_WIFI_SCAN_MULTIPLE_CHANNEL_COUNT, SHENG_WIFI_SCAN_MULTIPLE_CHANNELS, mhz);
+         if (bad) return EINVAL;
++#if SHENG_WIFI_ETHERNET
++        namedBatch = names->named != 0;
++#endif
+         scanType = names->scan_type; sheng_wifi_scan_multiple_target(names, &ssid, &ssidLength);
+       }
+@@ -810,6 +817,7 @@
+ #if SHENG_WIFI_ETHERNET
+       // airportd asks in batches. Only completed wildcard scans cover their actual channels.
+-      const bool useCache = !sheng_wifi_scan_on_air_window(&gAir, link, now - gLinkUpMs, held, mhz, frequencies, now,
+-                                                          saving ? SHENG_WIFI_PS_RESCAN_MS : SHENG_WIFI_RESCAN_MS);
++      const uint64_t until = &sheng_weak_usb_until_ms ? __atomic_load_n(&sheng_weak_usb_until_ms, __ATOMIC_ACQUIRE) : 0;
++      const uint32_t window = sheng_wifi_rescan_window(saving, namedBatch || ssidLength, now, until);
++      const bool useCache = !sheng_wifi_scan_on_air_window(&gAir, link, now - gLinkUpMs, held, mhz, frequencies, now, window);
+       const bool settled = link == ShengWifiLinkUp && now - gLinkUpMs >= SHENG_WIFI_LINK_SETTLE_MS;
+       const uint32_t cacheDelayMs = settled ? 500u : 2000u;
+--- a/package/WifiScanPolicy.h
++++ b/package/WifiScanPolicy.h
+@@ -24,4 +24,10 @@
+ #define SHENG_WIFI_PS_RESCAN_MS 45000u
+ #define SHENG_WIFI_AIR_CHANNELS 64u
++
++// Only unnamed requests can borrow the longer window on a weak USB supply.
++static inline uint32_t sheng_wifi_rescan_window(bool saving, bool named, uint64_t now_ms, uint64_t weak_until_ms)
++{
++    return saving || (!named && now_ms < weak_until_ms) ? SHENG_WIFI_PS_RESCAN_MS : SHENG_WIFI_RESCAN_MS;
++}
+
+ // When each channel was last scanned on the air, in ms of a clock that starts above 0; 0: not yet. Zero-initialised.
+--- a/package/tests/battmgr_host.c
++++ b/package/tests/battmgr_host.c
+@@ -177,4 +177,38 @@
+     battery[13] = 2950;
+
++    /* The unit follows the full scale, including the final 100 mAh and true zero. */
++    {
++        ShengBattmgr sample = b;
++        sample.value[BmCapacity] = 8750;
++        sample.valid |= (UINT64_C(1) << BmGauge1Remaining) | (UINT64_C(1) << BmGauge2Remaining) |
++                        (UINT64_C(1) << BmGauge1Full) | (UINT64_C(1) << BmGauge2Full);
++        sample.value[BmGauge1Full] = sample.value[BmGauge2Full] = 4500000;
++        sample.value[BmGauge1Remaining] = sample.value[BmGauge2Remaining] = 50000;
++        sheng_battmgr_snapshot(&sample, &s);
++        CHECK(s.raw_mah == 100 && s.percent == 1);
++        sample.value[BmGauge2Remaining] = 49000;
++        sheng_battmgr_snapshot(&sample, &s);
++        CHECK(s.raw_mah == 99);
++        sample.value[BmGauge1Remaining] = sample.value[BmGauge2Remaining] = 0;
++        sheng_battmgr_snapshot(&sample, &s);
++        CHECK(s.raw_known && s.raw_mah == 0 && s.percent == 0);
++        sample.value[BmGauge1Remaining] = -1;
++        sheng_battmgr_snapshot(&sample, &s);
++        CHECK(s.raw_known && s.raw_mah == 3200 && s.percent == 88);
++        sample.value[BmGauge1Remaining] = 1;
++        sample.value[BmGauge1Full] = 4500;
++        sheng_battmgr_snapshot(&sample, &s);
++        CHECK(s.percent == 88 && s.raw_mah == 3200);
++        sample.value[BmGauge1Full] = 0;
++        sample.valid &= ~(UINT64_C(1) << BmCharge);
++        sheng_battmgr_snapshot(&sample, &s);
++        CHECK(!s.raw_known);
++        sample.value[BmGauge1Full] = sample.value[BmGauge2Full] = 4500;
++        sample.value[BmGauge1Remaining] = 51;
++        sample.value[BmGauge2Remaining] = 48;
++        sheng_battmgr_snapshot(&sample, &s);
++        CHECK(s.raw_mah == 99 && s.percent == 1);
++    }
++
+     /* With the fuel gauges answering, the charge is their remaining over full: (1000 + 1000) / (5000 + 4800) = 20 %, whatever the
+      * capacity property says; a gauge that stops answering falls back to the property. */
+@@ -468,4 +502,44 @@
+     sheng_battmgr_snapshot(&b, &s);
+     CHECK(s.external && !s.charging && s.current_ma == -250);
++    {
++        ShengBattmgr weak = b;
++        weak.value[BmCapacity] = 1000;
++        weak.value[BmUsbLimit] = 500000;
++        sheng_battmgr_snapshot(&weak, &s);
++        CHECK(s.warn && !s.critical && s.external && !s.charging && s.weak_usb);
++        uint64_t prev = 0;
++        CHECK(sheng_weak_usb_deadline(&prev, s.weak_usb, 1000) == 0);
++        CHECK(sheng_weak_usb_deadline(&prev, s.weak_usb, 21000) == 51000);
++        CHECK(sheng_weak_usb_deadline(&prev, 0, 22000) == 0 && prev == 0);
++        CHECK(sheng_weak_usb_deadline(&prev, 1, 23000) == 0);
++        CHECK(sheng_weak_usb_deadline(&prev, 1, 53001) == 0);
++        CHECK(sheng_weak_usb_deadline(&prev, 1, 53001) == 0);
++        CHECK(sheng_weak_usb_deadline(&prev, 1, 52000) == 0);
++        weak.value[BmUsbLimit] = 900000;
++        sheng_battmgr_snapshot(&weak, &s);
++        CHECK(!s.weak_usb && s.warn);
++        weak.value[BmUsbLimit] = 500000;
++        weak.valid &= ~(UINT64_C(1) << BmUsbOnline);
++        sheng_battmgr_snapshot(&weak, &s);
++        CHECK(!s.weak_usb);
++        weak.valid |= UINT64_C(1) << BmUsbOnline;
++        weak.value[BmCapacity] = 200;
++        sheng_battmgr_snapshot(&weak, &s);
++        CHECK(s.warn && s.critical && s.external && !s.charging);
++        weak.value[BmCurrent] = 50000;
++        sheng_battmgr_snapshot(&weak, &s);
++        CHECK(!s.warn && !s.critical);
++        weak.value[BmCurrent] = -200000;
++        sheng_battmgr_snapshot(&weak, &s);
++        CHECK(!s.weak_usb && !s.warn && !s.critical && s.charging);
++        weak.value[BmCurrent] = 250000;
++        weak.value[BmUsbAdapter] = 6;
++        sheng_battmgr_snapshot(&weak, &s);
++        CHECK(!s.warn && !s.critical);
++        weak.value[BmUsbOnline] = 0;
++        weak.valid &= ~(UINT64_C(1) << BmCapacity);
++        sheng_battmgr_snapshot(&weak, &s);
++        CHECK(!s.charge_known && !s.warn && !s.critical);
++    }
+     battery[9] = 40000;   /* current_ma = -40 >= -50: still counts as charging */
+     sheng_battmgr_refresh(&b, 0); run_cycle(&b);
+--- a/package/tests/wifi_scan_policy_host.c
++++ b/package/tests/wifi_scan_policy_host.c
+@@ -106,5 +106,10 @@
+     struct sheng_wifi_air air = {0};
+     const uint64_t settled = SHENG_WIFI_LINK_SETTLE_MS, t = 90000;
+-    const uint32_t interval = SHENG_WIFI_PS_RESCAN_MS;
++    const uint32_t interval = sheng_wifi_rescan_window(false, false, t, t + 1);
++    CHECK(interval == SHENG_WIFI_PS_RESCAN_MS);
++    CHECK(sheng_wifi_rescan_window(false, true, t, t + 1) == SHENG_WIFI_RESCAN_MS);
++    CHECK(sheng_wifi_rescan_window(false, false, t, t) == SHENG_WIFI_RESCAN_MS);
++    CHECK(sheng_wifi_rescan_window(false, false, t, 0) == SHENG_WIFI_RESCAN_MS);
++    CHECK(sheng_wifi_rescan_window(true, true, t, 0) == SHENG_WIFI_PS_RESCAN_MS);
+     CHECK(interval > SHENG_WIFI_RESCAN_MS && interval < SHENG_WIFI_HELD_MS);
+     sheng_wifi_air_mark(&air, low, COUNT(low), t);

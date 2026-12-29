@@ -18,14 +18,17 @@ function require_int(group, field) {
 $1 ~ /^(battery:|battery-raw:|charger:|charger-thermal:)$/ {
     if (++seen[$1] != 1) bad=1
     for (i=2; i<=NF; ++i) {
-        if (split($i,p,"=") == 2) v[$1,p[1]]=p[2]
+        if (split($i,p,"=") == 2) {
+            if (++keys[$1,p[1]] != 1) bad=1
+            v[$1,p[1]]=p[2]
+        }
     }
 }
 END {
     b="battery:"; c="charger:"; g="battery-raw:"; t="charger-thermal:"
     require_int(b,"cyc"); require_int(b,"ma"); require_int(b,"pct")
     require_int(b,"mv"); require_int(g,"cur"); require_int(c,"on")
-    if (bad || v[b,"mv"] <= 0 || v[g,"cur"] == -999999 || v[c,"on"] !~ /^[01]$/ ||
+    if (bad || v[b,"cyc"] <= 0 || v[b,"mv"] <= 0 || v[g,"cur"] == -999999 || v[c,"on"] !~ /^[01]$/ ||
         int(-v[g,"cur"]/1000) != v[b,"ma"] || v[b,"pct"]<0 || v[b,"pct"]>100) {
         print "battery snapshot unavailable or inconsistent"; exit 2
     }
@@ -34,8 +37,9 @@ END {
         (ma < -50 ? "discharge" : ma > 50 ? "charge" : "near-zero")
     if (v[g,"g1"] ~ /^[0-9]+\/[1-9][0-9]*$/ && v[g,"g2"] ~ /^[0-9]+\/[1-9][0-9]*$/) {
         split(v[g,"g1"],a,"/"); split(v[g,"g2"],d,"/")
-        if (a[1]+0<=a[2]+0 && d[1]+0<=d[2]+0)
-            printf " gauges=%.1fmAh", (a[1]+d[1])/1000
+        # Match ShengBattmgr. The full scale stays stable below 100 mAh.
+        if (a[1]+0<=a[2]+0 && d[1]+0<=d[2]+0 && ((a[2]+0>100000)==(d[2]+0>100000)))
+            printf " gauges=%.1fmAh", (a[1]+d[1])/(a[2]+0>100000 ? 1000 : 1)
     }
     if (v[c,"on"]==0) {print " input=offline"; exit}
     require_int(c,"adap"); require_int(c,"mv"); require_int(c,"ma")

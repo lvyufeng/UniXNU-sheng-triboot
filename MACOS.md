@@ -258,3 +258,20 @@ A second, clean mp RAM boot cleared the temporary low-power test override.
 Finder and automatic login returned with platform mode 0 and radio sleep
 policy 1. The driver reported one association on 5745 MHz and no authentication
 timeout in the startup log. Both USB and Wi-Fi SSH reached the new boot.
+
+## mq power trial
+
+Start from the mp board and apply the [power patch](patches/sheng-macos-weak-usb.patch).
+Use the same patched Ath12kWifi source for the local driver override and
+`ATH12K_WIFI_DIR`. The board archive reads the callback header from this
+directory. Use the same USB source override and LCD profile as mp.
+
+The macOS 27.3 kernel and RAM menu built successfully. The offline check
+compared all 13 EFI files to mp. Ten were identical, including both Data
+templates, the entire iPadOS payload and the macOS GPU add-on. The other
+three changes were the macOS kernel, fresh device-tree entropy and the
+menu build tag. The timeout and default entry stayed the same.
+
+The [host comparison](CHARGING.md#mq-weak-usb-trial) covers battery reporting
+and Wi-Fi scan scheduling. Boot, persistent storage, display, input, GPU,
+wake and net charge still need device verification on mq.

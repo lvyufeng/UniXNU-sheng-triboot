@@ -72,3 +72,6 @@ Thanks to [UniXNU](https://github.com/UniXNU), [mccding's sheng selector and pac
 lenzhang and ALXP-DANIEL. This is an independent experimental project.
 
 See [power measurements](CHARGING.md) for the read-only current check and its limits.
+The [mq trial](CHARGING.md#mq-weak-usb-trial) corrects near-empty gauge units
+and low-battery flags on a draining USB data port. It also reduces repeat
+Wi-Fi scans in a host replay. Hardware power measurements are pending.

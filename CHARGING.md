@@ -65,8 +65,9 @@ start the watcher locally before sleep instead of waiting for Wi-Fi.
 
 ## Optional low-battery return to Android
 
-For temporary macOS boots m9 through mp on this layout, a normal restart
-boots stock Android. Verify that path first. Do not install this policy
+The agent accepts m9 through mq. The mq image retains the same RAM-only
+menu and Android reboot path as mp. Its first device test is pending.
+Verify that an ordinary restart boots stock Android before using the agent. Do not install this policy
 if your boot menu automatically selects macOS after restart. Check the
 fallback again before adding future build tags.
 
@@ -94,3 +95,54 @@ launchctl bootout "gui/$(id -u)/org.unixnu.sheng.return-to-android"
 
 For permanent removal, move the plist out of `~/Library/LaunchAgents`
 after bootout, then move the ShengPower folder out of Application Support.
+
+## mq weak USB trial
+
+Apply [the board patch](patches/sheng-macos-weak-usb.patch) after the
+[mp scan changes](src/mac_wifi/README.md#mp-channel-coverage). It leaves
+current limits, charge control, temperature thresholds and USB roles alone.
+
+### Battery reporting
+
+The old code selected the gauge units from remaining capacity. A pair of
+gauges with 9,000,000 µAh at full charge and 100,000 µAh left could report
+100,000 mAh. The driver now selects units from the full scales. Both
+must be positive and agree on the unit. Invalid gauges fall back to the
+battery properties. A valid empty reading publishes zero. The read-only
+status script uses the same full-scale test and omits mixed-unit totals.
+
+A standard data port remains connected when the pack supplies more than
+50 mA. The battery driver now reports the 10% warning and 2% critical
+flags in that case. Neither flag requests a restart. The optional desktop
+agent has a separate 15% policy. Test these thresholds on the host with
+the scripted firmware. There is no need to deplete a real battery.
+
+### Repeat scans
+
+Two consecutive refreshes, at most 30 seconds apart, must report adapter 1,
+a positive input limit of at most 500 mA and net battery current below
+−50 mA. This temporarily extends the macOS cache window for covered
+channels from 20 to 45 seconds for unnamed requests. The hint expires
+after 30 seconds without a fresh reading. Sleep, wake, loss of the DSP
+transport or a nonqualifying sample clears it. The existing rules for
+named requests, missing channels, joins, disconnected links and explicit
+power saving still apply.
+
+Run these checks with the patched device checkout in `BOARD`.
+
+```sh
+python3 -B "$BOARD/scripts/check-battery-host.py"
+python3 -B "$BOARD/scripts/check-wifi-scan-policy-host.py"
+./scripts/check.sh "$BOARD"
+```
+
+The host replay uses a settled link and one wildcard request on 5745 MHz
+every five seconds for 180 seconds. All simulated scans succeed. The
+36 requests required nine scans under the ordinary policy and four with
+sustained drain. This measures scan decisions only.
+
+For the device comparison, keep the same port, screen brightness and
+associated channel. Compare distinct battery cycles and scan counters
+with the display awake, then with only the display asleep. Treat full
+system sleep as a separate interval. Confirm that new channels are
+visible and that USB and Wi-Fi return after wake. These checks are pending.

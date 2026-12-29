@@ -24,6 +24,16 @@ class ChargeStatus(unittest.TestCase):
             self.assertIn(token, line)
         self.assertNotIn("33W", line)
 
+    def test_gauge_units_near_empty(self):
+        for factor in (1, 1000):
+            for left in (0, 99, 100, 101):
+                data = SAMPLE.replace("pct=67", "pct=" + str(round(left/90)))
+                data = data.replace("3077000/4534000", f"{(left//2)*factor}/{4500*factor}")
+                data = data.replace("3030000/4607000", f"{(left-left//2)*factor}/{4500*factor}")
+                self.assertIn(f"gauges={left}.0mAh", self.report(data))
+        mixed = SAMPLE.replace("3077000/4534000", "3077/4534")
+        self.assertNotIn("gauges=", self.report(mixed))
+
     def test_pd_and_flow(self):
         data = SAMPLE.replace("adap=1", "adap=6").replace("ma=-572", "ma=812").replace(
             "cur=572000", "cur=-812999"
@@ -33,6 +43,7 @@ class ChargeStatus(unittest.TestCase):
 
     def test_invalid_snapshot(self):
         for data in ("", SAMPLE * 2, SAMPLE.replace("572000", "-999999"),
+                     SAMPLE.replace("cyc=45", "cyc=0"), SAMPLE.replace("on=1", "on=0 on=1"),
                      SAMPLE.replace("ma=-572", "ma=0"), SAMPLE.replace("mv=4935", "mv=-1")):
             self.report(data, expected=2)
 
