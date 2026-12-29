@@ -1,0 +1,50 @@
+--- a/porting.toml
++++ b/porting.toml
+@@ -1300,4 +1300,11 @@
+ [[area.evidence]]
+ kind = "device"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/6431ac5f716d63539882469d52cc970220695e9c/MACOS.md#mn-and-mo"
++revision = "6431ac5f716d63539882469d52cc970220695e9c"
++command = "sh scripts/usb-status.sh"
++result = "The mn unarmed sleep lasted 8 h 40 min 30 s. Wired SSH reached the original boot after a single power press. On mo the USB host recorded a 45.33 s gap during a 45 s timed wake."
++
++[[area.evidence]]
++kind = "device"
+ reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo"
+ revision = "951471a1238941d45087e52a8268132c17fff201"
+@@ -1572,4 +1579,11 @@
+
+ [[area.evidence]]
++kind = "device"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/6431ac5f716d63539882469d52cc970220695e9c/MACOS.md#mn-and-mo"
++revision = "6431ac5f716d63539882469d52cc970220695e9c"
++command = "sh scripts/resume-status.sh"
++result = "The mo RAM boot used level 1 without a sysctl write. One timed sleep and full wake produced a radio on event, one successful join and no authentication timeout. Wireless SSH reconnected to the same boot."
++
++[[area.evidence]]
+ kind = "host"
+ reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo"
+@@ -1777,4 +1791,11 @@
+ [[area.evidence]]
+ kind = "device"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/6431ac5f716d63539882469d52cc970220695e9c/MACOS.md#mn-and-mo"
++revision = "6431ac5f716d63539882469d52cc970220695e9c"
++command = "sysctl kern.boottime kern.unixnu_resume_diag kern.unixnu_wake_once"
++result = "On mn the power and entry counters each advanced by one after overnight sleep with the timer off. Battery readings before sleep and after unlock were 58 and 55 percent with USB connected."
++
++[[area.evidence]]
++kind = "device"
+ reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo"
+ revision = "951471a1238941d45087e52a8268132c17fff201"
+@@ -2345,4 +2366,11 @@
+ [[area.evidence]]
+ kind = "device"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/6431ac5f716d63539882469d52cc970220695e9c/MACOS.md#mn-and-mo"
++revision = "6431ac5f716d63539882469d52cc970220695e9c"
++command = "sh scripts/photos-status.sh"
++result = "On mn, direct library launch still waited for the system library URL. On mo the bookmark agent waited in key migration even with Photos closed at the locked desktop."
++
++[[area.evidence]]
++kind = "device"
+ reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo"
+ revision = "951471a1238941d45087e52a8268132c17fff201"

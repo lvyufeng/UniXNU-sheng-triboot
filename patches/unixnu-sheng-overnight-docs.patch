@@ -1,0 +1,52 @@
+--- a/docs/drivers/ath12k-wifi.md
++++ b/docs/drivers/ath12k-wifi.md
+@@ -86,8 +86,10 @@
+
+ On [mn](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo), setting `kern.unixnu_wifi_sleep_off=1` before the
+ first timed sleep restored Wi-Fi and SSH after full wake in one trial.
+-The mo board patch selects it by default for macOS only. Repeated deep
+-sleep and 5 GHz roaming remain unverified.
++The [overnight test](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/6431ac5f716d63539882469d52cc970220695e9c/MACOS.md#mn-and-mo) on mn restored Wi-Fi and USB SSH after
++one power-key press. On mo the default policy also restored wireless SSH
++after a 45-second timed wake. Repeated deep sleep and 5 GHz roaming remain
++unverified.
+
+ ## Verification
+
+--- a/docs/zh/drivers/ath12k-wifi.md
++++ b/docs/zh/drivers/ath12k-wifi.md
+@@ -76,7 +76,8 @@
+ ## sheng 的 macOS 休眠测试
+
+ [mn](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo) 在首次定时休眠前启用 `kern.unixnu_wifi_sleep_off=1`。
+-完整唤醒后 Wi-Fi 和 SSH 自动恢复一次。mo 板级补丁仅对 macOS 默认启用此配置。
++完整唤醒后 Wi-Fi 和 SSH 自动恢复。[mn 的过夜测试](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/6431ac5f716d63539882469d52cc970220695e9c/MACOS.md#mn-and-mo) 中，按一次电源键即可亮屏，
++解锁后两条 SSH 链路均可用。mo 在 macOS 上默认启用此配置，45 秒定时唤醒后无线 SSH 恢复。
+ 连续深睡和 5 GHz 漫游仍需验证。
+
+ ## 验证状态
+--- a/docs/drivers/qcom-dwc3.md
++++ b/docs/drivers/qcom-dwc3.md
+@@ -41,6 +41,10 @@
+ `cdc_ncm`. Both RAM boots reached the normal Remote Login service over
+ link-local IPv6. The iPadOS provider still uses `standardMuxOnly`.
+
++On [mn](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/6431ac5f716d63539882469d52cc970220695e9c/MACOS.md#mn-and-mo), wired SSH reconnected after an unarmed sleep of
++8 h 40 min. On mo, USB returned during background wake after one timed
++sleep. Each test required a new SSH connection.
++
+ ## Host checks
+
+ ```sh
+--- a/docs/zh/drivers/qcom-dwc3.md
++++ b/docs/zh/drivers/qcom-dwc3.md
+@@ -24,6 +24,9 @@
+ 完成配置，Linux 主机通过 `cdc_ncm` 接入。两次临时启动均可经 IPv6
+ 链路本地地址访问系统的远程登录服务。iPadOS 仍使用 `standardMuxOnly`。
+
++[mn](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/6431ac5f716d63539882469d52cc970220695e9c/MACOS.md#mn-and-mo) 关闭定时器休眠 8 小时 40 分钟后，短按一次电源键可亮屏。
++mo 在定时休眠后的后台唤醒阶段恢复了 USB。两次均重新建立了 SSH 连接。
++
+ ## 主机检查
+
+ ```sh
