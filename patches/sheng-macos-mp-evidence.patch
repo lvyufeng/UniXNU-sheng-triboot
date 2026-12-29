@@ -1,0 +1,45 @@
+--- a/porting.toml
++++ b/porting.toml
+@@ -1300,4 +1300,11 @@
+ [[area.evidence]]
+ kind = "device"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/d9fb5abbc7f4493b1233c71a3a29af8ee949b287/MACOS.md#mp-wi-fi-scan-trial"
++revision = "d9fb5abbc7f4493b1233c71a3a29af8ee949b287"
++command = "sh scripts/usb-status.sh"
++result = "On mp, USB returned after a 45.33 s gap during WFI. The new wired login reached the same boot before the full wake counter advanced."
++
++[[area.evidence]]
++kind = "device"
+ reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/6431ac5f716d63539882469d52cc970220695e9c/MACOS.md#mn-and-mo"
+ revision = "6431ac5f716d63539882469d52cc970220695e9c"
+@@ -1580,4 +1587,18 @@
+ [[area.evidence]]
+ kind = "device"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/d9fb5abbc7f4493b1233c71a3a29af8ee949b287/src/mac_wifi/README.md#mp-channel-coverage"
++revision = "d9fb5abbc7f4493b1233c71a3a29af8ee949b287"
++command = "fastboot boot mp.img"
++result = "In power saving, requests for the saved 2.4 GHz and 5 GHz networks and all channels advanced the scan counter from 1 to 3, 5 and 7. Repeating the queries kept it at 7. The linked channel was 149."
++
++[[area.evidence]]
++kind = "host"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/d9fb5abbc7f4493b1233c71a3a29af8ee949b287/src/mac_wifi/README.md#mp-channel-coverage"
++revision = "d9fb5abbc7f4493b1233c71a3a29af8ee949b287"
++command = "python3 scripts/check-wifi-scan-policy-host.py"
++result = "The mp macOS scan path tracks completed wildcard coverage by channel. Host checks passed for 111 scan policy cases, including separate batches and the 45 s power-saving window."
++
++[[area.evidence]]
++kind = "device"
+ reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/6431ac5f716d63539882469d52cc970220695e9c/MACOS.md#mn-and-mo"
+ revision = "6431ac5f716d63539882469d52cc970220695e9c"
+@@ -1791,4 +1812,11 @@
+ [[area.evidence]]
+ kind = "device"
++reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/d9fb5abbc7f4493b1233c71a3a29af8ee949b287/MACOS.md#mp-wi-fi-scan-trial"
++revision = "d9fb5abbc7f4493b1233c71a3a29af8ee949b287"
++command = "sysctl kern.unixnu_resume_diag kern.unixnu_wake_once"
++result = "After one timed mp wake the board recorded one completed resume. The radio rejoined on channel 149 and the log contained no authentication timeout in the wake window."
++
++[[area.evidence]]
++kind = "device"
+ reference = "https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/6431ac5f716d63539882469d52cc970220695e9c/MACOS.md#mn-and-mo"
+ revision = "6431ac5f716d63539882469d52cc970220695e9c"

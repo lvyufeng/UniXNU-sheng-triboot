@@ -253,3 +253,8 @@ host measured a 45.33-second USB gap. The timer cleared, full wake completed
 on user activity, and the driver recorded one join and zero authentication
 timeouts after the radio came back. Both SSH paths reached the original boot.
 The Photos process stayed open during this test.
+
+A second, clean mp RAM boot cleared the temporary low-power test override.
+Finder and automatic login returned with platform mode 0 and radio sleep
+policy 1. The driver reported one association on 5745 MHz and no authentication
+timeout in the startup log. Both USB and Wi-Fi SSH reached the new boot.

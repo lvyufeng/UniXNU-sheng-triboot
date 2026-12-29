@@ -1,0 +1,28 @@
+--- a/docs/drivers/ath12k-wifi.md
++++ b/docs/drivers/ath12k-wifi.md
+@@ -82,6 +82,12 @@
+ Authentication and the first 15 seconds of a link retain their channel; settled
+ links refresh requested channels at intervals of at least 20 seconds.
+
++The external [sheng mp trial](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/d9fb5abbc7f4493b1233c71a3a29af8ee949b287/src/mac_wifi/README.md#mp-channel-coverage) tracks successful wildcard scans by
++channel in power saving. On a settled link, a batch that includes an
++uncovered channel can scan immediately. Covered channels have a 45-second
++window. The board delays a cached reply by 500 ms on settled links.
++The radio rejoined channel 149 after a power cycle and one timed sleep.
++
+ ## sheng macOS sleep trial
+
+ On [mn](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo), setting `kern.unixnu_wifi_sleep_off=1` before the
+--- a/docs/zh/drivers/ath12k-wifi.md
++++ b/docs/zh/drivers/ath12k-wifi.md
+@@ -73,6 +73,10 @@
+ 认证期间和连接建立后的前 15 秒保留当前频道；连接稳定后，按至少 20 秒的间隔
+ 刷新请求的频道。
+
++[sheng 外部 mp 测试版](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/d9fb5abbc7f4493b1233c71a3a29af8ee949b287/src/mac_wifi/README.md#mp-channel-coverage) 在省电模式下按信道记录成功的通配扫描。
++连接稳定后，请求中包含未覆盖的信道时可以立即扫描。已覆盖信道的缓存窗口为 45 秒，
++缓存响应延时为 500 毫秒。实机开关 Wi-Fi 和定时休眠后均自动连回 149 信道。
++
+ ## sheng 的 macOS 休眠测试
+
+ [mn](https://github.com/lvyufeng/UniXNU-sheng-triboot/blob/951471a1238941d45087e52a8268132c17fff201/MACOS.md#mn-and-mo) 在首次定时休眠前启用 `kern.unixnu_wifi_sleep_off=1`。
